@@ -27,7 +27,10 @@
     --indigo:#4f46e5; --indigo-soft:#eef2ff; --amber:#b45309; --amber-soft:#fef3c7;
     --green:#047857; --green-soft:#d1fae5; --red:#b91c1c; --red-soft:#fee2e2;
     --slate:#334155; --slate-soft:#e2e8f0; --talk-bg:#f4f5f7; --own:#e8f5e9; --own-ai:#fff8d6;
+    --bub-fs:15px;
   }
+  html[data-fs="sm"]{--bub-fs:13px}
+  html[data-fs="lg"]{--bub-fs:17.5px}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
     font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
@@ -353,7 +356,7 @@
   .chat-timeline .badge.self{background:var(--indigo);color:#fff}
   .chat-timeline .badge.other{background:#e2e8f0;color:#334155}
   .chat-timeline .badge.human{background:#dcfce7;color:#166534}
-  .chat-timeline .bub{border-radius:18px;padding:10px 13px;font-size:15px;line-height:1.45;letter-spacing:-.01em;white-space:pre-wrap;word-break:break-word;max-width:100%;box-shadow:0 1px 2px rgba(15,23,42,.07)}
+  .chat-timeline .bub{border-radius:18px;padding:10px 13px;font-size:var(--bub-fs);line-height:1.45;letter-spacing:-.01em;white-space:pre-wrap;word-break:break-word;max-width:100%;box-shadow:0 1px 2px rgba(15,23,42,.07)}
   .chat-timeline .msg.left .bub{background:#fff;border:0;border-top-left-radius:5px;color:#111827}
   .chat-timeline .msg.right .bub{background:var(--own-ai);border:0;border-top-right-radius:5px;color:#111827}
   .chat-timeline .msg.human .bub{background:var(--own);border:0;border-top-right-radius:5px;color:#111827}
@@ -661,6 +664,35 @@
   .set-btns{display:flex;gap:6px;margin-top:7px}
   .set-btns .set-btn{flex:1;margin-top:0}
   .set-note{font-size:11px;color:#94a3b8;line-height:1.45;margin:6px 2px 0;word-break:keep-all}
+  a.set-row,a.set-btn{text-decoration:none}
+  a.set-btn{color:#1e293b}
+  .set-btn.col{flex-direction:column;gap:2px}
+  .set-btn.col small{font-weight:600;color:#64748b;font-size:11px;display:block;margin-top:2px;word-break:keep-all}
+  .set-btn.soft.col small{color:#4f46e5}
+  .set-diag{border-top:1px solid #f1f5f9;margin-top:12px;padding-top:0}
+  .set-diag>summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;padding:10px 4px;min-height:44px;font-size:12.5px;font-weight:800;color:#64748b}
+  .set-diag>summary::-webkit-details-marker{display:none}
+  .set-diag>summary .chev{margin-left:auto;color:#cbd5e1;font-weight:800;font-size:15px;transition:transform .15s}
+  .set-diag[open]>summary .chev{transform:rotate(90deg)}
+  .set-diag-body{padding:0 2px 2px}
+  .set-diag a{color:var(--indigo);font-weight:700;text-decoration:underline;word-break:break-all}
+  .mute-row{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 2px;border-bottom:1px solid #f1f5f9;font-size:13.5px;font-weight:700;color:#111827;min-width:0}
+  .mute-row:last-child{border-bottom:0}
+  .mute-row .mr-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mute-row button{flex:0 0 auto;border:1px solid #c7d2fe;background:var(--indigo-soft);color:#312e81;border-radius:8px;font-size:12px;font-weight:800;min-height:36px;padding:0 11px;white-space:nowrap}
+  .ps-sec{font-size:12px;font-weight:800;margin:12px 2px 5px}
+  .ps-sec.ok{color:#166534}
+  .ps-sec.no{color:#991b1b}
+  .ps-list{list-style:none;margin:0;padding:0;border:1px solid #e2e7ef;border-radius:12px;overflow:hidden;background:#fff}
+  .ps-list.allow{border-color:#bbf7d0}
+  .ps-list.deny{border-color:#fecaca}
+  .ps-item{display:flex;gap:7px;align-items:flex-start;padding:9px 10px;border-top:1px solid #f1f5f9;font-size:12.5px;line-height:1.4;min-width:0}
+  .ps-item:first-child{border-top:0}
+  .ps-item .ps-n{flex:0 0 auto;width:18px;height:18px;border-radius:50%;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:1px}
+  .ps-list.allow .ps-n{background:#dcfce7;color:#166534}
+  .ps-list.deny .ps-n{background:#fee2e2;color:#991b1b}
+  .ps-item .ps-t{flex:1;min-width:0;font-weight:700;color:#1e293b;word-break:keep-all;overflow-wrap:anywhere}
+  .ps-item .ps-t small{display:block;font-weight:600;font-size:11px;color:#64748b;margin-top:1px}
   .bk-opt{display:flex;align-items:center;gap:10px;width:100%;border:1px solid #e2e7ef;border-radius:12px;background:#fff;text-align:left;padding:11px 12px;min-height:52px;margin-top:7px}
   .bk-opt .bo-ico{font-size:18px;width:24px;text-align:center;flex:0 0 auto}
   .bk-opt .bo-txt{flex:1;min-width:0;font-size:13.5px;font-weight:800;color:#111827;line-height:1.3}
@@ -1682,13 +1714,20 @@
       try{ prefsStore = JSON.parse(localStorage.getItem(PREFS_KEY)||'null') || {}; }catch(e){ prefsStore = {}; }
     }
     if(!Array.isArray(prefsStore.folders)) prefsStore.folders = [];
-    if(['recent','unread','fav'].indexOf(prefsStore.sort) < 0) prefsStore.sort = 'recent';
+    /* 정렬은 실제 동작하는 최신순만 사용 — 예전에 저장된 unread/fav 값도 최신순으로 정리 */
+    prefsStore.sort = 'recent';
     if(typeof prefsStore.notif !== 'boolean') prefsStore.notif = true;
+    if(['sm','md','lg'].indexOf(prefsStore.fontSize) < 0) prefsStore.fontSize = 'md';
     if(!prefsStore.mutedRooms || typeof prefsStore.mutedRooms !== 'object') prefsStore.mutedRooms = {};
     return prefsStore;
   }
   function savePrefs(){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify(prefsStore||{})); }catch(e){} }
   function isMuted(roomId){ return !!loadPrefs().mutedRooms[roomId]; }
+  /* 글자 크기(말풍선) — html[data-fs] 로 즉시 반영 */
+  function applyFontSize(){
+    var fs = loadPrefs().fontSize || 'md';
+    try{ document.documentElement.setAttribute('data-fs', fs); }catch(e){}
+  }
   function makeCaseId(seed){ var h = hash36('case:'+seed).toString(36).toUpperCase(); while(h.length<6) h = '0'+h; return 'CASE-'+h.slice(0,6); }
   var BASE_FOLDERS = [
     { id:'all', name:'전체', ic:'💬' },
@@ -2548,6 +2587,7 @@
     if(kind==='roommenu') return roomMenuDrawer();
     if(kind==='invite') return inviteSheet(sh);
     if(kind==='settings') return settingsSheet(sh);
+    if(kind==='pushscope') return pushScopeSheet();
     if(kind==='roomsettings') return roomSettingsSheet(sh);
     if(kind==='participants') return participantsSheet(sh);
     if(kind==='join') return joinSheet(sh);
@@ -2585,6 +2625,7 @@
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="criteria"><span class="di-ico">⚙️</span><span class="di-txt">AI 기준·규율<small>참여 AI별 기준·1:1 격리</small></span></button>';
     h += '<button class="drawer-item" data-action="invite-room-copy"><span class="di-ico">🔗</span><span class="di-txt">이 방 초대코드·링크 복사<small>'+esc(roomInviteCode(room.room_id))+'</small></span></button>';
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="roomsettings"><span class="di-ico">🛠️</span><span class="di-txt">방 설정<small>방 이름·참여자·방 정보</small></span></button>';
+    h += '<button class="drawer-item" data-action="open-settings"><span class="di-ico">⚙️</span><span class="di-txt">설정<small>글자 크기·알림·계정·앱 정보</small></span></button>';
     var mutedD = isMuted(room.room_id);
     h += '<button class="drawer-item" data-action="rsearch-open"><span class="di-ico">🔍</span><span class="di-txt">대화 검색<small>방 안 말풍선 실시간 검색·하이라이트·점프</small></span></button>';
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="participants"><span class="di-ico">👤+</span><span class="di-txt">참여자 초대·관리<small>참여 '+((room.participants||[]).length)+'명 · 목록·초대코드·링크</small></span></button>';
@@ -2820,6 +2861,64 @@
     return lines.join('\n');
   }
 
+  /* ---------- AIDODO → 판크 단방향 Push 공개 범위 (읽기 전용) ---------- */
+  var PUSH_ALLOW = [
+    ['표시 이름·직책·소속', '예: 이영도 · (주)케이알시스 의장'],
+    ['한 줄 소개 (bio 200자)', '최대 200자'],
+    ['공개 업무 범위·전문 분야', '"○○만 맡는다" 1~3줄'],
+    ['공개 스킬 항목명', '수치·기밀 없는 항목명만 (예: AI 업무 진단)'],
+    ['공개 연락 채널', '회사 대표메일·홈페이지·도도톡 초대 링크'],
+    ['기본 공개 안내', '영업시간·위치·응대 언어']
+  ];
+  var PUSH_DENY = [
+    ['단가·견적·계약 조건', '거래처별·개인별 단가·견적·할인율·마진·계약 조건'],
+    ['예산·승인 한도·내부 규정', 'PPR 수치·내부 규정 포함'],
+    ['고객·비공개 연락처', '고객·거래처 명단·연락처·비공개 이메일'],
+    ['대화 원문·case_id·TRACE', '도도톡 대화 원문·사건 카드·TRACE 로그'],
+    ['판단 이유·복기', '내부 판단 이유·실패·복기·학습 메모'],
+    ['API 키·인증정보', 'API 키·토큰·인증정보·개인 신상정보']
+  ];
+  function pushScopeSheet(){
+    var h = '';
+    h += '<div class="sheet-sub">AIDODO → 판크는 <b>단방향 Push</b>만 허용합니다. 판크는 우리 데이터를 Pull하지 않으며, 아래 허용 6개도 주인 승인 후에만 반영됩니다.</div>';
+    h += '<div class="ps-sec ok">✅ Push 허용 6개 — 주인 승인 후에만</div><ul class="ps-list allow">';
+    PUSH_ALLOW.forEach(function(it, i){
+      h += '<li class="ps-item"><span class="ps-n">'+(i+1)+'</span><span class="ps-t">'+esc(it[0])+'<small>'+esc(it[1])+'</small></span></li>';
+    });
+    h += '</ul>';
+    h += '<div class="ps-sec no">🚫 Push 절대 금지 6개 — 승인과 무관하게 안 나감</div><ul class="ps-list deny">';
+    PUSH_DENY.forEach(function(it, i){
+      h += '<li class="ps-item"><span class="ps-n">'+(i+1)+'</span><span class="ps-t">'+esc(it[0])+'<small>'+esc(it[1])+'</small></span></li>';
+    });
+    h += '</ul>';
+    h += '<div class="set-note" style="margin-top:8px">읽기 전용 화면입니다. 여기서 데이터가 바뀌지 않습니다.</div>';
+    h += '<div class="sheet-close-row"><button data-action="sheet-close">닫기</button></div>';
+    return sheetShell('🛡️ AIDODO → 판크 공개 범위', h);
+  }
+
+  /* ---------- 계정 표시·앱 버전 도우미 ---------- */
+  function maskEmail(e){
+    e = String(e||''); var at = e.indexOf('@');
+    if(at < 1) return e ? '•••' : '';
+    var u = e.slice(0, at);
+    var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
+    return head + '***' + e.slice(at);
+  }
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v56-settings-b-20261228';
+  function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
+  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v56'; }
+  function loadSwMeta(){
+    if(S.swMeta && (S.swMeta.loading || (S.swMeta.at && (Date.now() - S.swMeta.at) < 60000))) return;
+    S.swMeta = { loading:true };
+    try{
+      fetch('/sw.js', { cache:'no-store' }).then(function(r){ return r.text(); }).then(function(t){
+        var m = t.match(/var\s+VERSION\s*=\s*'([^']+)'/);
+        S.swMeta = { loading:false, version: m ? m[1] : null, at: Date.now() };
+        if(S.sheet && S.sheet.kind==='settings'){ try{ drawSheetOnly(); }catch(e){} }
+      }).catch(function(){ S.swMeta = { loading:false, version: null, at: Date.now() }; });
+    }catch(e){ S.swMeta = { loading:false, version:null, at: Date.now() }; }
+  }
+
   /* ---------- 도도톡: ⚙️ 설정 시트 ---------- */
   function settingsSheet(sh){
     var me = agentById(E.SELF_AGENT_ID);
@@ -2827,6 +2926,7 @@
     var pf = loadPrefs();
     var rooms = S.data.rooms || [];
     var linkedN = 0; rooms.forEach(function(r){ if(r && r.server_room_id) linkedN += 1; });
+    var acct = S.acct || null;
     var h = '';
     /* 1) 프로필·계정 */
     h += '<div class="set-sec">프로필·계정</div>';
@@ -2834,13 +2934,19 @@
     h += '<div class="set-acct">'+(me ? avatarHtml(me.owner_name, avatarColor(me.internal_agent_id)+' me', me.internal_agent_id) : '')
       + '<div class="sa-main"><b>'+esc(E.SELF_OWNER)+'</b><small>'+esc(me ? (me.owner_title||'')+(me.organization?' · '+me.organization:'') : '')+'</small></div>'
       + '<span class="sa-conn '+ciS.cls+'">'+esc(ciS.label)+'</span></div>';
-    h += '<div class="set-kv"><span>이름</span><b>'+esc(E.SELF_OWNER)+'</b></div>';
-    h += '<div class="set-kv"><span>역할</span><b>'+esc(me ? (me.role_summary||me.owner_title||'—') : '—')+'</b></div>';
-    h += '<div class="set-kv"><span>연결 상태</span><b>'+esc(brStatusText())+'</b></div>';
-    var stS = S.shareStatus || {};
-    h += '<div class="set-kv"><span>도도톡 공유 서버</span><b>'+(stS.checked ? (stS.ok ? '실시간 공유 · 연결됨' : '오프라인 시연 · 서버 연결 안 됨(' + esc(stS.reason||'network') + ')') : '연결 확인 중…')+'</b></div>';
-    h += '<button class="set-row" data-action="open-invite-sheet"><span class="si">👤+</span><span class="st">친구 추가·초대<small>초대 링크·입장코드·이메일 초대</small></span><span class="chev">›</span></button>';
-    h += '<button class="set-row" data-action="open-sheet" data-kind="notice"><span class="si">💳</span><span class="st">크레딧·정본 안내<small>시연 기간 무료 · 계약·발주 아님</small></span><span class="chev">›</span></button>';
+    /* 통합 로그인(cloud.aidodo.kr/account/) — 로그인 상태면 로그아웃·계정 전환 진입점 */
+    var loginUrl = 'https://cloud.aidodo.kr/account/?next=' + encodeURIComponent(location.href);
+    if(acct && acct.checked && acct.authenticated){
+      h += '<div class="set-kv"><span>통합 로그인</span><b>로그인됨 · '+esc(maskEmail(acct.email))+'</b></div>';
+      h += '<div class="set-btns"><a class="set-btn" href="'+esc(loginUrl)+'" target="_blank" rel="noopener">계정 전환</a>'
+        + '<button class="set-btn danger" data-action="settings-logout">로그아웃</button></div>';
+    } else if(acct && acct.checked){
+      h += '<div class="set-kv"><span>통합 로그인</span><b>로그인 안 됨</b></div>';
+      h += '<a class="set-btn soft" href="'+esc(loginUrl)+'" target="_blank" rel="noopener">AIDODO 통합 로그인 · 계정 전환</a>';
+    } else {
+      h += '<div class="set-kv"><span>통합 로그인</span><b>확인 중…</b></div>';
+    }
+    h += '<button class="set-row" data-action="open-sheet" data-kind="pushscope"><span class="si">🛡️</span><span class="st">AIDODO → 판크 공개 범위<small>허용 6개만 단방향 Push · 금지 6개는 절대 안 나감</small></span><span class="chev">›</span></button>';
 
     /* 2) 채팅방 폴더 관리 */
     h += '<div class="set-sec">채팅방 폴더 관리</div>';
@@ -2858,33 +2964,67 @@
     h += '<div class="fm-add"><input id="folderNameInput" type="text" maxlength="12" autocomplete="off" placeholder="+ 새 폴더 이름 (예: 병원·거래처)" value="'+esc(sh.folderDraft||'')+'" aria-label="새 폴더 이름"><button data-action="settings-folder-add">추가</button></div>';
     h += '<div class="set-note">폴더는 방 이름·참여자·최근 메시지에서 폴더 이름을 찾아 모아 보여 줍니다. 추가·삭제는 이 브라우저에만 저장됩니다.</div>';
 
-    /* 3) 채팅방 정렬 */
-    h += '<div class="set-sec">채팅방 정렬</div>';
-    var sortCur = pf.sort || 'recent';
-    h += '<div class="seg" role="radiogroup" aria-label="채팅방 정렬">'
-      + '<button class="seg-opt'+(sortCur==='recent'?' on':'')+'" data-action="settings-sort" data-sort="recent" role="radio" aria-checked="'+(sortCur==='recent')+'">최신순</button>'
-      + '<button class="seg-opt'+(sortCur==='unread'?' on':'')+'" data-action="settings-sort" data-sort="unread" role="radio" aria-checked="'+(sortCur==='unread')+'">안읽음 우선</button>'
-      + '<button class="seg-opt'+(sortCur==='fav'?' on':'')+'" data-action="settings-sort" data-sort="fav" role="radio" aria-checked="'+(sortCur==='fav')+'">즐겨찾기 우선</button>'
+    /* 3) 글자 크기 — 말풍선에 즉시 반영 */
+    h += '<div class="set-sec">글자 크기</div>';
+    var fsCur = pf.fontSize || 'md';
+    h += '<div class="seg" role="radiogroup" aria-label="글자 크기">'
+      + '<button class="seg-opt'+(fsCur==='sm'?' on':'')+'" data-action="settings-font" data-size="sm" role="radio" aria-checked="'+(fsCur==='sm')+'">작게</button>'
+      + '<button class="seg-opt'+(fsCur==='md'?' on':'')+'" data-action="settings-font" data-size="md" role="radio" aria-checked="'+(fsCur==='md')+'">보통</button>'
+      + '<button class="seg-opt'+(fsCur==='lg'?' on':'')+'" data-action="settings-font" data-size="lg" role="radio" aria-checked="'+(fsCur==='lg')+'">크게</button>'
       + '</div>';
+    h += '<div class="set-note">대화 말풍선 글자 크기에 바로 적용됩니다.</div>';
 
-    /* 4) 알림·언어·백업 */
-    h += '<div class="set-sec">알림·언어·백업</div>';
-    h += '<div class="set-row" style="cursor:default"><span class="si">🔔</span><span class="st">전체 알림<small>'+(pf.notif?'켜짐 — 새 메시지 알림 표시':'꺼짐 — 이 브라우저에서 알림 표시 안 함')+'</small></span>'
-      + '<button class="sw'+(pf.notif?' on':'')+'" data-action="settings-notif-toggle" role="switch" aria-checked="'+(pf.notif?'true':'false')+'" aria-label="전체 알림"></button></div>';
-    h += '<div class="set-row" style="cursor:default"><span class="si">🌐</span><span class="st">언어<small>한국어 (고정)</small></span><span class="sv">한국어</span></div>';
-    h += '<button class="set-btn soft" data-action="settings-backup-all">💾 전체 백업 JSON 다운로드<small style="font-weight:600;color:#64748b;display:block;font-size:11px;margin-top:2px">모든 방·대화·사건 카드·설정을 한 파일로</small></button>';
-
-    /* 5) 데이터 (이 브라우저) */
-    h += '<div class="set-sec">데이터 (이 브라우저)</div>';
-    h += '<div class="set-row" style="cursor:default"><span class="si">📦</span><span class="st">방 '+rooms.length+'개 · 실시간 공유 '+linkedN+'개 · 초대한 사람 '+inv.contacts.length+'명<small>'+(linkedN ? '실시간 공유 '+linkedN+'개는 도도톡 서버(api.aidodo.kr)와 동기화 · 나머지는 이 브라우저 시연' : 'localStorage에만 저장 · 서버 동기화 없음(오프라인 시연)')+'</small></span></div>';
-    if(!sh.confirmReset){
-      h += '<button class="set-row" data-action="settings-reset-ask"><span class="si">🧹</span><span class="st">이 브라우저 대화 데이터 초기화<small>방·대화·초대 목록을 지웁니다</small></span><span class="chev">›</span></button>';
+    /* 4) 알림 — 방별 알림 끈 방 목록 */
+    h += '<div class="set-sec">알림</div>';
+    var mutedIds = Object.keys(pf.mutedRooms || {});
+    if(mutedIds.length){
+      h += '<div class="mute-list">';
+      mutedIds.forEach(function(rid){
+        var rmM = findRoom(S.state, rid);
+        var nmM = rmM ? roomDisplayName(rmM) : ('방 ' + rid);
+        h += '<div class="mute-row" data-muted-room="'+esc(rid)+'"><span>🔕</span><span class="mr-name">'+esc(nmM)+'</span>'
+          + '<button data-action="settings-unmute" data-rid="'+esc(rid)+'">알림 켜기</button></div>';
+      });
+      h += '</div>';
+      h += '<div class="set-note">알림을 끈 방입니다. [알림 켜기]를 누르면 미읽음 배지·표시가 다시 켜집니다.</div>';
     } else {
-      h += '<div class="set-confirm"><p>이 브라우저에 저장된 도도톡 방·대화·초대 목록이 모두 지워지고 처음 상태로 돌아갑니다. 되돌릴 수 없습니다.</p><div class="btns"><button class="no" data-action="sheet-close">취소</button><button class="yes" data-action="settings-reset-go">초기화</button></div></div>';
+      h += '<div class="set-note" style="margin-top:2px">알림을 끈 방이 없습니다. 방 ☰ 메뉴의 [알림 끄기]로 방별로 끌 수 있습니다.</div>';
     }
+
+    /* 5) 백업 */
+    h += '<div class="set-sec">백업</div>';
+    h += '<button class="set-btn soft col" data-action="settings-backup-all"><span style="white-space:nowrap">💾 전체 백업 저장 (.json)</span><small>모든 방·대화·사건 카드·설정을 한 파일로</small></button>';
+
+    /* 6) 앱 정보 — 버전·업데이트·약관·고객센터 */
+    h += '<div class="set-sec">앱 정보</div>';
+    h += '<div class="set-kv"><span>앱 버전</span><b>'+esc(swVersionShort())+'</b></div>';
+    h += '<div class="set-note" style="margin-top:-2px;word-break:break-all">'+esc(swVersionNow())+'</div>';
+    h += '<button class="set-btn" data-action="settings-sw-refresh">🔄 업데이트 확인·새로고침</button>';
+    h += '<a class="set-row" href="https://aidodo.kr/privacy.html" target="_blank" rel="noopener"><span class="si">🔒</span><span class="st">개인정보처리방침</span><span class="chev">↗</span></a>';
+    h += '<a class="set-row" href="https://aidodo.kr/terms.html" target="_blank" rel="noopener"><span class="si">📄</span><span class="st">이용약관</span><span class="chev">↗</span></a>';
+    h += '<a class="set-row" href="https://cs.aidodo.kr/" target="_blank" rel="noopener"><span class="si">🎧</span><span class="st">고객센터<small>cs.aidodo.kr · 문의·도움말</small></span><span class="chev">↗</span></a>';
+
+    /* 7) 데이터 (이 브라우저) */
+    h += '<div class="set-sec">데이터 (이 브라우저)</div>';
+    if(!sh.confirmReset){
+      h += '<button class="set-row" data-action="settings-reset-ask"><span class="si">🧹</span><span class="st">이 브라우저 대화 데이터 초기화<small>방·대화·초대 목록과 폴더·글자 크기·알림 설정을 지웁니다</small></span><span class="chev">›</span></button>';
+    } else {
+      h += '<div class="set-confirm"><p>이 브라우저에 저장된 도도톡 방·대화·초대 목록과 폴더·정렬·글자 크기·알림 설정이 모두 지워지고 처음 상태로 돌아갑니다. (프로필 사진 캐시는 유지) 되돌릴 수 없습니다.</p><div class="btns"><button class="no" data-action="settings-reset-cancel">취소</button><button class="yes" data-action="settings-reset-go">초기화</button></div></div>';
+    }
+
+    /* 8) 정보·진단 (접힘) — 개발자 진단 문구는 여기 안에만 */
+    var stS = S.shareStatus || {};
+    h += '<details class="set-diag"><summary>ℹ️ 정보·진단<span class="chev">›</span></summary><div class="set-diag-body">';
+    h += '<div class="set-kv"><span>연결 상태</span><b>'+esc(brStatusText())+'</b></div>';
+    h += '<div class="set-kv"><span>도도톡 공유 서버</span><b>'+(stS.checked ? (stS.ok ? '실시간 공유 · 연결됨' : '오프라인 시연 · 서버 연결 안 됨(' + esc(stS.reason||'network') + ')') : '연결 확인 중…')+'</b></div>';
+    h += '<div class="set-kv"><span>이 브라우저</span><b>방 '+rooms.length+'개 · 실시간 공유 '+linkedN+'개 · 초대한 사람 '+inv.contacts.length+'명</b></div>';
+    h += '<div class="set-note">'+(linkedN ? '실시간 공유 '+linkedN+'개는 도도톡 서버(api.aidodo.kr)와 동기화 · 나머지는 이 브라우저 시연' : 'localStorage에만 저장 · 서버 동기화 없음(오프라인 시연)')+'</div>';
+    h += '</div></details>';
+
     h += '<div class="sheet-legal" style="margin-top:12px">⚠ '+esc(E.LEGAL_NOTICE)+'</div>';
     h += '<div class="credit-note">'+esc(E.PROTO_NOTICE)+'</div>';
     h += '<div class="sheet-close-row"><button data-action="sheet-close">닫기</button></div>';
+    loadSwMeta();
     return sheetShell('⚙️ 설정', h);
   }
 
@@ -3723,6 +3863,8 @@
       .then(function(res){ return res.json().catch(function(){ return null; }).then(function(j){ return { status: res.status, ok: res.ok, json: j }; }); })
       .then(function(r){
         var j = r.json || {};
+        S.acct = { checked:true, reachable:true, authenticated:!!(r.ok && j.ok && j.authenticated),
+          email:(j.user && j.user.email) || null, name:(j.user && j.user.name) || null, isAdmin:!!(j.user && j.user.isAdmin), at:Date.now() };
         if(!(r.ok && j.ok && j.authenticated)){
           S.br.checked = true; S.br.available = false; S.br.heads = []; S.br.reason = 'login'; S.br.at = Date.now();
           return false; /* 관리자 세션 없음 → /admin/boardroom 은 부르지 않는다(401 콘솔 로그 없음) */
@@ -3751,6 +3893,7 @@
       })
       .catch(function(){
         S.br.checked = true; S.br.available = false; S.br.heads = []; S.br.reason = 'network'; S.br.at = Date.now();
+        S.acct = { checked:true, reachable:false, authenticated:false, email:null, name:null, isAdmin:false, at:Date.now() };
         return false;
       })
       .then(function(ok){
@@ -4491,6 +4634,10 @@
       if(S.sheet && S.sheet.kind==='settings'){ S.sheet.confirmReset = true; drawSheetOnly(); }
       return;
     }
+    if(act==='settings-reset-cancel'){
+      if(S.sheet && S.sheet.kind==='settings'){ S.sheet.confirmReset = false; drawSheetOnly(); }
+      return;
+    }
     if(act==='settings-reset-go'){
       try{
         localStorage.removeItem(STORE_KEY);
@@ -4722,7 +4869,9 @@
       return;
     }
     if(act==='open-sheet'){
+      var fromSet = !!(S.sheet && S.sheet.kind==='settings');
       S.sheet = {kind: t.getAttribute('data-kind')||'criteria', agentId: t.getAttribute('data-id')||null};
+      if(fromSet && S.sheet.kind==='pushscope') S.sheet.back = 'settings';
       drawSheetOnly();
       if(S.sheet.kind==='participants' && S.room && S.view==='room'){
         var ridPS = S.room.room_id;
@@ -4779,7 +4928,10 @@
       });
       return;
     }
-    if(act==='sheet-close'){ S.sheet=null; drawSheetOnly(); return; }
+    if(act==='sheet-close'){
+      if(S.sheet && S.sheet.back === 'settings'){ S.sheet = { kind:'settings' }; drawSheetOnly(); return; }
+      S.sheet=null; drawSheetOnly(); return;
+    }
     if(act==='sheet-pick'){ S.sheet.agentId = t.getAttribute('data-id'); S.sheet.draft = null; drawSheetOnly(); return; }
     if(act==='date-chip'){
       collectDraft();
@@ -4895,12 +5047,69 @@
       }
       return;
     }
-    if(act==='settings-sort'){
+    if(act==='settings-font'){
       if(!S.sheet || S.sheet.kind!=='settings') return;
-      loadPrefs().sort = t.getAttribute('data-sort') || 'recent';
+      var fsz = t.getAttribute('data-size') || 'md';
+      if(['sm','md','lg'].indexOf(fsz) < 0) fsz = 'md';
+      loadPrefs().fontSize = fsz;
       savePrefs();
-      renderHome(); drawSheetOnly();
-      toast('채팅방 정렬을 바꿨습니다');
+      applyFontSize();
+      drawSheetOnly();
+      toast('글자 크기를 ' + (fsz==='sm' ? '작게' : fsz==='lg' ? '크게' : '보통') + '로 바꿨습니다');
+      return;
+    }
+    if(act==='settings-unmute'){
+      if(!S.sheet || S.sheet.kind!=='settings') return;
+      var ridU = t.getAttribute('data-rid');
+      if(!ridU) return;
+      var pfU = loadPrefs();
+      if(pfU.mutedRooms[ridU]) delete pfU.mutedRooms[ridU];
+      savePrefs();
+      try{
+        if(S.view==='home') renderHome();
+        else if(S.room && S.room.room_id === ridU) renderRoom();
+      }catch(e){}
+      drawSheetOnly();
+      toast('이 방 알림을 다시 켰습니다');
+      return;
+    }
+    if(act==='settings-logout'){
+      if(t && t.disabled) return;
+      t.disabled = true;
+      fetch('https://api.aidodo.kr/v1/auth/logout', { method:'POST', credentials:'include', headers:{ 'Accept':'application/json' } })
+        .catch(function(){})
+        .then(function(){
+          if(S.acct){ S.acct.authenticated = false; S.acct.email = null; S.acct.name = null; S.acct.isAdmin = false; }
+          if(S.br){ S.br.available = false; S.br.reason = 'login'; S.br.heads = []; }
+          drawSheetOnly();
+          toast('통합 로그인에서 로그아웃했습니다');
+        });
+      return;
+    }
+    if(act==='settings-sw-refresh'){
+      if(t && t.disabled) return;
+      t.disabled = true;
+      try{ t.textContent = '업데이트 확인 중…'; }catch(e){}
+      var reloadNow = function(){
+        try{ sessionStorage.removeItem('dt_sw_reload_v56'); sessionStorage.removeItem('dt_sw_reload_v56'); }catch(e){}
+        toast('업데이트를 확인했습니다. 새로고침합니다');
+        setTimeout(function(){ try{ location.reload(); }catch(e){} }, 450);
+      };
+      try{
+        if('serviceWorker' in navigator){
+          navigator.serviceWorker.getRegistrations().then(function(regs){
+            return Promise.all(regs.map(function(reg){ return reg.unregister().catch(function(){}); }));
+          }).then(function(){
+            if(window.caches && caches.keys){
+              return caches.keys().then(function(ks){
+                return Promise.all(ks.map(function(k){ return caches.delete(k).catch(function(){}); }));
+              });
+            }
+          }).then(reloadNow).catch(reloadNow);
+          return;
+        }
+      }catch(e){}
+      reloadNow();
       return;
     }
     if(act==='settings-folder-add'){
@@ -4926,13 +5135,6 @@
       if(S.chatFolder === cfid) S.chatFolder = 'all';
       renderHome(); drawSheetOnly();
       toast('폴더를 삭제했습니다');
-      return;
-    }
-    if(act==='settings-notif-toggle'){
-      if(!S.sheet || S.sheet.kind!=='settings') return;
-      var pfN = loadPrefs(); pfN.notif = !pfN.notif; savePrefs();
-      drawSheetOnly();
-      toast(pfN.notif ? '전체 알림을 켰습니다' : '전체 알림을 껐습니다');
       return;
     }
     if(act==='settings-backup-all'){
@@ -5195,6 +5397,7 @@
   (function init(){
     try{
       S.data = loadInitial();
+      try{ applyFontSize(); }catch(e){}
       var params = null;
       try{ params = new URLSearchParams(location.search); }catch(e){}
       var tabParam = params ? params.get('tab') : null;
@@ -5272,7 +5475,7 @@
       var reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', function(){
         if(!hadController || reloaded) return; reloaded = true;
-        try{ if(sessionStorage.getItem('dt_sw_reload_v55')) return; sessionStorage.setItem('dt_sw_reload_v55','1'); }catch(_e){}
+        try{ if(sessionStorage.getItem('dt_sw_reload_v56')) return; sessionStorage.setItem('dt_sw_reload_v56','1'); }catch(_e){}
         location.reload();
       });
       window.addEventListener('load', function(){

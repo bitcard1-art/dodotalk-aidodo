@@ -1,7 +1,8 @@
 /* 도도톡 (DODO Talk) 서비스 워커 — 앱 설치 조건용 최소 워커.
    네트워크 우선: 캐시로 옛 화면이 남지 않게 요청을 가로채지 않는다.
-   v55: 이동수 이사 1:1 판크 창구 layers_5 5층 서랍장 맥락 전달 + 참여자 중복 제거 + 본부장 13명(d1~d13) 정본 반영. */
-var VERSION = 'dodotalk-v55-layers5-13heads-20261228';
+   v56: ⚙️ 설정 B안 — 가짜·중복 7종 정리, 계정(로그아웃·계정 전환), 방별 알림 끈 목록, 글자 크기(작게/보통/크게),
+        AIDODO → 판크 Push 공개 범위 6/6 보기, 앱 버전·업데이트 새로고침, 약관·고객센터, 방 ☰ 설정 바로가기. */
+var VERSION = 'dodotalk-v56-settings-b-20261228';
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(

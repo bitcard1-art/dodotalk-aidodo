@@ -72,3 +72,10 @@
   - 로컬 에이전트 + 서버 `server_participants` + `ai_participants` 병합 시 **같은 사람(`internal_agent_id` 또는 이름 정규화)은 1명만** 남긴다 — 서버 방 `ai_participants` 가 본부장들과 겹쳐 `현재 참여자 24명`으로 2배 보이던 문제 해결.
 - **크레딧 안내 문구 중복 제거** — 크레딧 시트에서 `1크레딧=100원(추정) …` 안내가 두 번 그려지던 문구를 1회만 표시.
 - 검증: `work/dodotalk-qa/qa_leedongsu_layers5_13heads.py` 390×844 (로컬·라이브) — 참여자 14명·중복 0, d10/d13/유진서 직함, 옛 저장소 마이그레이션, 서버 스레드 12↔13명 별칭 매칭, 이동수 1:1 전송 본문(layers_5 요약·대화 상대 문장·질문·960자 이하·금지 패턴 0), 크레딧 문구 1회.
+
+## ⚙️ 설정 B안 — 실사용 채우기 (2026-12-28 · SW v56)
+
+- **가짜·중복 7종 정리** — `전체 알림` 가짜 스위치(읽는 코드 0곳)·`언어 한국어(고정)`·`이름`/`역할` 행·`친구 추가·초대` 행·`크레딧·정본 안내` 행·`안읽음 우선`/`즐겨찾기 우선` 무동작 정렬 버튼 제거(정렬은 최신순 고정, 옛 저장값도 최신순으로 정리). 개발자 진단 문구(`연결 상태`·`도도톡 공유 서버`·`방 N개·실시간 공유 N개`)는 `<details class="set-diag">` 접힘형 **`ℹ️ 정보·진단`** 안으로 이동.
+- **버그 2건 + UI** — 초기화 확인창 `취소`를 `settings-reset-cancel`로 바꿔 **확인창만 닫고 설정 시트 유지**. 안내 문구에 `폴더·정렬·글자 크기·알림 설정` 함께 초기화·`프로필 사진 캐시는 유지` 명시. `전체 백업 저장 (.json)` 라벨로 정리(`set-btn.col` 한 줄).
+- **실사용 항목** — ① 통합 로그인(`api.aidodo.kr/v1/account/session?probe=1`) 상태 표시(이메일 마스킹) + `계정 전환`(cloud.aidodo.kr/account/?next=…)·`로그아웃`(`POST /v1/auth/logout`) ② `prefs.mutedRooms` 방별 알림 끈 방 목록 + `알림 켜기` ③ 글자 크기 `작게/보통/크게`(`html[data-fs]` + `--bub-fs` 13/15/17.5px 즉시 반영, localStorage 저장) ④ `AIDODO → 판크 공개 범위` 읽기 전용 시트(허용 6 / 절대 금지 6, 닫으면 설정 복귀) ⑤ 앱 버전(`sw.js` VERSION fetch 표시) + `업데이트 확인·새로고침`(SW unregister·캐시 삭제 후 reload) ⑥ 개인정보처리방침(aidodo.kr/privacy.html)·이용약관(aidodo.kr/terms.html)·고객센터(cs.aidodo.kr) ⑦ 방 `☰` 서랍에 `⚙️ 설정` 바로가기 1줄.
+- 검증: `work/dodotalk-qa/qa_settings_b.py` 390×844 (로컬·라이브) — `downloads/dodotalk-settings-b-390.png`, `downloads/dodotalk-settings-b-push-390.png`.
