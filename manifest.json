@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "도도톡 (DODO Talk)",
+  "short_name": "도도톡",
+  "description": "도도톡(DODO Talk) — 판크 명함 1장 = 전용 내부 AI 1개(1:1). 일정·장소·예산·견적을 먼저 조율하고, 기준을 넘는 것만 주인 승인으로 올립니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#f3f4f8",
+  "icons": [
+    { "src": "/assets/aidodo-favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/aidodo-favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/aidodo-favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
