@@ -90,3 +90,11 @@
   4. **외부인 눈높이 문구**: 방 안에 내부 용어 `마이도도`·`판크`를 노출하지 않는다. AI 발화 배지 `AI 비서`, 연결 상태 `● 24시간 접수` → `● AI 비서 응대`, 내 말풍선 이름 `나`, 뒤로가기 숨김.
   5. 답변: 판크 공개 창구 `POST /v1/pro/panc/ask` 로 그 직원의 `layers_5` 정본(`data/yujinseo-layers5.json`, d2) 요약 ①~⑤ + `쉬운 우리말 카톡체 1~2문장·존댓말` + `[대화 상대: 이메일 링크로 처음 찾아온 외부 바이어(손님)…]` 맥락을 붙여 보낸다(960자 이하, 내부 용어·금지 패턴 0건). 판크 연결 실패 시 `externalLocalReply` 바이어용 안내 폴백. 관리자 세션(이영도 본인 브라우저)은 기존 `/v1/admin/boardroom` direct(layers_5 서버 주입) 경로.
 - 검증: `work/dodotalk-qa/qa_talk_direct.py` 390×844 (로컬·라이브) — 빈 localStorage로 `?talk=d2` 직행·첫 인사·배지·연결 상태·`마이도도`/`판크` 0·전송 본문(layers_5·쉬운 우리말·외부 바이어 맥락·≤960자·금지 패턴 0)·실제 질문 1회 답변·새로고침/재방문 중복 방 0·`?agent=ia_d2` 별칭·없는 코드 홈 폴백·`?join=CODE` 공유 방 입장. 스크린샷 `downloads/dodotalk-yujinseo-direct-390.png`.
+
+## 🗂 빈 방 안내 문구 + 그룹 빠른 버튼 정확히 열기 (2026-12-28 · SW v58)
+
+- **제보 `#149701` "14명톡방"**: 본부장 13명(14명) 방을 열려는데 헤더가 `지인 시연 도도톡방`(● 시연 · `server_room_id` 없음)으로 열리고 본문이 하얗게 비어 보였다.
+- **빈 방 안내** — `renderRoom` 타임라인이 비면(`bubbleHtml` 결과 0건) `#chatEmpty` 안내를 표시한다: `💬 아직 대화가 없습니다. / 아래에 메시지를 입력해 대화를 시작해 보세요.` + 방별 안내(`본부장 13명 도도톡방 · 서버 기록이 연결되면 지난 대화가 자동으로 불러와집니다.` / `지인 시연 도도톡방 · …`). 메시지 전송·타이핑(`appendBubbleDom`·`showTyping`) 시 안내는 사라진다.
+- **그룹 빠른 버튼(`친구` 탭 `grp_board`·`grp_friends`)** — `openGroupRoom` 이 참여자 집합만 보던 `findRoomByParticipants` 대신 **`preset_id` 기준 `findGroupRoom`** 으로 방을 고르고, 열 때 제목·참여자·preset 을 그룹 정본으로 맞춘다(다른 그룹 방 혼동 방지 · 중복 방 생성 0). `본부장 13명` = `본부장 13명 도도톡방`(의장 포함 14명) / `지인 시연` = `지인 시연 도도톡방`(3명).
+- **서버 스레드 동기화** — 관리자 세션이면 `enterRoom` → `brPullRoom` 이 `GET /v1/admin/boardroom/threads`·`/threads/:id` 로 `도도톡 · 본부장 13명 도도톡방`(옛 12명 제목 별칭 포함)을 병합해 실제 대화가 표시되고 `#chatEmpty` 는 나오지 않는다.
+- 검증: `work/dodotalk-qa/qa_board_group_empty.py` 390×844 (로컬·라이브 — 라이브 관리자 GET 은 실제 api 응답) · 스크린샷 `downloads/dodotalk-board-empty-390.png`·`downloads/dodotalk-board-sync-390.png`.
