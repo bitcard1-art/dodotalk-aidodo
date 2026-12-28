@@ -276,7 +276,7 @@
   .panc-btn.talk{background:#10b981;color:#fff}
   .panc-btn.muted{background:#f1f5f9;color:#64748b}
   .panc-row .panc-btn{padding:7px 9px;font-size:10.5px}
-  .panc-notice{position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100% - 28px),732px);bottom:calc(54px + env(safe-area-inset-bottom));z-index:35;margin:0;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:10.5px;color:#64748b;font-weight:700;line-height:1.45;text-align:center;box-shadow:0 -2px 10px rgba(15,23,42,.06)}
+  .panc-notice{position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100% - 28px),732px);bottom:calc(54px + env(safe-area-inset-bottom));z-index:35;margin:0;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:10.5px;color:#64748b;font-weight:700;line-height:1.45;text-align:center;box-shadow:0 -2px 10px rgba(15,23,42,.06);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
   .tabbar{flex:0 0 auto;position:fixed;left:50%;transform:translateX(-50%);width:min(100%,760px);bottom:0;z-index:36;background:#fff;border-top:1px solid #edf0f4;display:flex;padding:3px 0 calc(3px + env(safe-area-inset-bottom));margin-top:0;box-shadow:0 -2px 8px rgba(15,23,42,.04)}
   .tabbtn{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;font-weight:700;color:#a0aab8;padding:4px 0 3px;min-height:48px;line-height:1.2}
   .tabbtn .ti{font-size:19px;line-height:1.15;filter:grayscale(1);opacity:.5}
@@ -1755,9 +1755,9 @@
       }).catch(function(){ var mm = loadAvatarPhoto(); delete mm[cardId]; });
     }catch(e){}
   }
-  function avatarHtml(name, extraCls, agentId){
-    var ch = String(name||'?').trim().slice(0,1) || '?';
-    var ag = null; try{ if(agentId) ag = agentById(agentId); }catch(e){}
+  function avatarHtmlByAgent(ag, name, extraCls){
+    var nm = name || (ag && ag.owner_name) || '';
+    var ch = String(nm||'?').trim().slice(0,1) || '?';
     var url = pancAvatarUrl(ag);
     if(url && ag && ag.panc_card_id){
       var st = loadAvatarPhoto()[ag.panc_card_id];
@@ -1768,6 +1768,23 @@
       return '<span class="avatar av-photo '+(extraCls||'')+'" data-card="'+esc(ag.panc_card_id)+'"><img class="av-img" src="'+esc(url)+'" alt="" loading="lazy" onerror="this.onerror=null;var p=this.parentNode;if(p){p.classList.remove(\'av-photo\');p.removeChild(this);}"><span class="av-txt">'+esc(ch)+'</span></span>';
     }
     return '<span class="avatar '+(extraCls||'')+'">'+esc(ch)+'</span>';
+  }
+  function avatarHtml(name, extraCls, agentId){
+    var ag = null; try{ if(agentId) ag = agentById(agentId); }catch(e){}
+    return avatarHtmlByAgent(ag, name, extraCls);
+  }
+  /* 발화자 이름(sender_name·host_name)으로 실제 판크 명함 찾기 — 게스트 뷰에서도 각 사람 사진을 정확히 매칭한다 */
+  function pancAgentByName(name){
+    var n = String(name||'').trim(); if(!n) return null;
+    var ags = (S.data && S.data.agents) || [];
+    for(var i=0;i<ags.length;i++){ var a = ags[i]; if(a && String(a.owner_name||'').trim() === n) return a; }
+    return null;
+  }
+  function pancAgentByCard(cardId){
+    if(!cardId) return null;
+    var ags = (S.data && S.data.agents) || [];
+    for(var i=0;i<ags.length;i++){ if(ags[i] && ags[i].panc_card_id === cardId) return ags[i]; }
+    return { owner_name:'', panc_card_id: cardId, internal_agent_id: null };
   }
   function friendRow(a, opts){
     opts = opts || {};
@@ -1944,7 +1961,7 @@
         + '</div></div>';
     });
     h += '</div></div>';
-    h += '<div class="panc-notice" id="pancNotice">판크는 공개 명함 창구 · 기밀·단가·승인 기록은 AIDODO(마이도도)에만 보관</div>';
+    h += '<div class="panc-notice" id="pancNotice">판크는 공개 명함 창구<br>기밀·단가·승인 기록은 AIDODO(마이도도)에만 보관</div>';
     return h;
   }
   function otherOfRoom(r){
@@ -2099,11 +2116,21 @@
     return '';
   }
   function bubbleAvatarHtml(msg, isHuman){
+    if(!msg) return '';
     var otherHuman = isHuman && msg.mine === false;
-    var aid = otherHuman ? (msg.agent_id || ('sh_' + String(msg.owner_name || 'guest'))) : (isHuman ? E.SELF_AGENT_ID : (msg.agent_id || null));
-    if(!aid) return '';
-    var nm = isHuman ? (msg.owner_name || (otherHuman ? '참여자' : E.SELF_OWNER)) : (msg.owner_name || '');
-    return avatarHtml(nm, avatarColor(aid) + ((isHuman && !otherHuman) ? ' me' : ''), aid);
+    var roomIsServer = !!(S.room && S.room.is_server);
+    var nm = isHuman
+      ? (msg.sender_name || msg.owner_name || (otherHuman ? '참여자' : ((S.room && S.room.share_name) || E.SELF_OWNER)))
+      : (msg.owner_name || msg.sender_name || '');
+    /* 실제 판크 명함 매칭: ① panc_card_id → ② AI agent_id → ③ 발화자 이름(sender_name·host_name) */
+    var ag = null;
+    if(msg.panc_card_id) ag = pancAgentByCard(msg.panc_card_id);
+    if(!ag && msg.agent_id){ try{ ag = agentById(msg.agent_id); }catch(e){} }
+    if(!ag){ var cands = [msg.sender_name, msg.owner_name, nm]; for(var i=0;i<cands.length && !ag;i++) ag = pancAgentByName(cands[i]); }
+    /* 로컬(비공유) 방의 내 말풍선만 내 판크 명함으로 폴백 — 공유 방 게스트는 자기 이름 기준으로 매칭 */
+    if(!ag && isHuman && !otherHuman && !roomIsServer){ try{ ag = agentById(E.SELF_AGENT_ID); }catch(e){} }
+    var aid = (ag && ag.internal_agent_id) || ('sh_' + String(nm || 'guest'));
+    return avatarHtmlByAgent(ag, nm, avatarColor(aid) + ((isHuman && !otherHuman) ? ' me' : ''));
   }
   function hlText(text, q){
     var raw = String(text||'');
@@ -2293,12 +2320,16 @@
     var pend = room.pending_count || 0;
     var html = '<div class="room-wrap">';
     var ci = connInfo(room);
+    /* 실시간 공유 방(server_room_id)은 헤더 배지를 하나만: 연결됨=실시간 공유, 실패=오프라인 시연(폴백).
+       conn-pill(오프라인 시연/시연)과 share-pill이 나란히 병존하지 않게 한다. */
+    var shareLinked = !!room.server_room_id;
+    var shareLive = !!(shareLinked && S.shareStatus && S.shareStatus.ok);
     html += '<div class="chat-head">'
       + '<button class="back-icon" data-action="home" aria-label="목록">←</button>'
       + '<div class="room-title">'+esc(roomTitle(room))+'</div>'
       + (isMuted(room.room_id) ? '<span class="muted-ico" id="mutedIco" title="알림 꺼짐">🔕</span>' : '')
-      + '<span class="conn-pill '+ci.cls+'" id="connPill" title="'+esc(ci.tip)+'">'+esc(ci.label)+'</span>'
-      + (room.server_room_id ? '<span class="share-pill '+((S.shareStatus && S.shareStatus.ok)?'live':'offline')+'" id="sharePill" title="실시간 공유">'+((S.shareStatus && S.shareStatus.ok)?'실시간 공유':'오프라인 시연')+'</span>' : '')
+      + (shareLinked ? '' : '<span class="conn-pill '+ci.cls+'" id="connPill" title="'+esc(ci.tip)+'">'+esc(ci.label)+'</span>')
+      + (shareLinked ? '<span class="share-pill '+(shareLive?'live':'offline')+'" id="sharePill" title="'+(shareLive?'서버 방과 실시간 공유 중입니다 — 상대 메시지를 3~4초마다 받습니다.':'서버 연결 안 됨 — 오프라인 시연(폴백)으로 표시')+'">'+(shareLive?'실시간 공유':'오프라인 시연')+'</span>' : '')
       + '<button class="menu-icon" data-action="open-sheet" data-kind="roommenu" aria-label="방 메뉴" title="방 메뉴">☰'+(pend?'<span class="mdot"></span>':'')+'</button>'
       + '</div>';
     if(S.rsearch && S.rsearch.open){
