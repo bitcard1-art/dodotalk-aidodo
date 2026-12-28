@@ -4789,7 +4789,7 @@
         /* 새로고침 시: 직전에 보고 있던 방을 그대로 복원한다(기본 고정방이 아니라) */
         var lastRid0 = null; try{ lastRid0 = sessionStorage.getItem('acr_room'); }catch(e){}
         var dLast0 = (lastRid0 && findRoom(S.state, lastRid0)) ? buildRoomDetail(S.state, lastRid0) : null;
-        S.room = dLast0 || S.data.room; S.view = 'room';
+        S.room = dLast0 || S.data.room; S.view = 'room'; S.scrollBottom = true;
       }
       else { S.view = 'home'; }
       /* 히스토리 루트(현재 화면)를 기록 — ?tab·?join·?invite 진입도 주소 정리 */
