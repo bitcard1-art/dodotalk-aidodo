@@ -98,3 +98,11 @@
 - **그룹 빠른 버튼(`친구` 탭 `grp_board`·`grp_friends`)** — `openGroupRoom` 이 참여자 집합만 보던 `findRoomByParticipants` 대신 **`preset_id` 기준 `findGroupRoom`** 으로 방을 고르고, 열 때 제목·참여자·preset 을 그룹 정본으로 맞춘다(다른 그룹 방 혼동 방지 · 중복 방 생성 0). `본부장 13명` = `본부장 13명 도도톡방`(의장 포함 14명) / `지인 시연` = `지인 시연 도도톡방`(3명).
 - **서버 스레드 동기화** — 관리자 세션이면 `enterRoom` → `brPullRoom` 이 `GET /v1/admin/boardroom/threads`·`/threads/:id` 로 `도도톡 · 본부장 13명 도도톡방`(옛 12명 제목 별칭 포함)을 병합해 실제 대화가 표시되고 `#chatEmpty` 는 나오지 않는다.
 - 검증: `work/dodotalk-qa/qa_board_group_empty.py` 390×844 (로컬·라이브 — 라이브 관리자 GET 은 실제 api 응답) · 스크린샷 `downloads/dodotalk-board-empty-390.png`·`downloads/dodotalk-board-sync-390.png`.
+
+## 🎯 단톡방 ↩ 답장·@이름 지목 → 해당 본부장 1명만 구체 답변 (2026-12-28 · SW v59)
+
+- **제보 "배은영이는 없어짐"**: `본부장 13명 도도톡방` 에서 `↩ 배은영` 말풍선에 답장으로 물었는데 13명 전원이 우르르 답해 배은영 답변이 묻혔다.
+- **프런트**: 단톡방(여러 본부장이 있는 방)에서 `↩ 답장` 대상이나 본문 `@이름` 이 본부장(d1~d13) 1명으로 맞춰지면 `POST /v1/admin/boardroom/threads/:id/messages` 본문에 `reply_to_name`·`target_speaker` 를 함께 보낸다(새 스레드 개회 `POST /threads` 에도 같은 필드). 1:1 방은 이미 1명이라 보내지 않는다. 답장 대상이 아니어도 `@배은영`/`@d4` 멘션이면 지목으로 보고 타이핑 표시도 그 본부장으로 바꾼다.
+- **백엔드**(b2b-aidodo-api): `reply_to_name` · `target_speaker` · `target_participant` 또는 본문 `[답장 대상: 이름 — "…"]` 헤더 · `@이름` 멘션으로 본부장 1명이 지목되면 `TARGETED_REPLY_RULES`(쉬운 우리말 3~6문장 · 질문 직답 #1 · 실제 단계·방법·예시 · `[액션]` 금지 · 영어 약어 금지)로 그 1명만 답한다(`targeted`·`padded: 0`, Gemini 1회 호출). 지목이 없으면 기존대로 13명 전원 답변.
+- 검증: `work/dodotalk-qa/qa_reply_target_single.py` (390×844 · 라이브 실서버 POST) · 스크린샷 `downloads/dodotalk-reply-single-head-390.png`.
+

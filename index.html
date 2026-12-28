@@ -4061,6 +4061,30 @@
     });
     return out;
   }
+  /* 2026-12-28 지목(↩ 답장·@이름) → 해당 본부장 1명만 답변 — 이름·멘션에서 본부장(head)을 찾는다 */
+  function brHeadByName(name){
+    var nm = String(name||'').replace(/^\s*(↩|↩️|@|＠)+\s*/,'').replace(/\s+/g,' ').trim();
+    if(!nm) return null;
+    var heads = (S.br && S.br.heads) || [];
+    for(var i=0;i<heads.length;i++){ if(heads[i] && heads[i].name === nm) return heads[i]; }
+    var low = nm.toLowerCase();
+    for(var j=0;j<heads.length;j++){ var h2=heads[j]; if(h2 && (String(h2.key||'').toLowerCase()===low || String(h2.code||'').toLowerCase()===low)) return h2; }
+    for(var k=0;k<heads.length;k++){ var h3=heads[k]; if(h3 && h3.name && nm.indexOf(h3.name) >= 0) return h3; }
+    return null;
+  }
+  function brHeadFromMentions(txt){
+    var s = String(txt||'');
+    var re = /[@＠]\s*([가-힣A-Za-z][가-힣A-Za-z0-9_]*)/g;
+    var seen = {}, found = [], m;
+    while((m = re.exec(s))){
+      var tok = m[1];
+      if(/^(전원|모두|다들|전체|13명|열세명)$/.test(tok)) return null;
+      var h = brHeadByName(tok);
+      if(!h){ var st = tok.replace(/(님|에게|한테|본부장|총괄)$/, ''); if(st && st !== tok) h = brHeadByName(st); }
+      if(h && !seen[h.key]){ seen[h.key] = 1; found.push(h); }
+    }
+    return found.length === 1 ? found[0] : null;
+  }
   function brPumpQueue(rid){
     var q = replyQueue[rid];
     if(q && q.length){ var nextItem = q.shift(); if(!q.length) delete replyQueue[rid]; var nxt = (nextItem && typeof nextItem === 'object') ? nextItem : { txt: nextItem, replyCtx: null }; requestReply(rid, nxt.txt, nxt.replyCtx); }
@@ -4126,6 +4150,8 @@
     var mapKey = opts.direct ? ('direct:' + detail.room_id) : detail.room_id;
     var payload = { title: title, agenda: body };
     if(opts.direct){ payload.mode = 'direct'; payload.direct = opts.directKey || 'godohui'; }
+    /* 지목된 본부장이 있으면 개회(first message)도 그 1명만 답하게 reply_to_name·target_speaker 를 보낸다 */
+    if(opts.targetHead){ payload.reply_to_name = opts.targetHead.name; payload.target_speaker = opts.targetHead.key; }
     return brFetch('/threads', { method:'POST', body: payload, timeout: 110000 }).then(function(r){
       if(r.ok && r.json && r.json.ok){
         var t = r.json.thread || {};
@@ -4452,6 +4478,16 @@
     var wireTxt = brReplyWireText(txt, replyCtx);
     var body = isOneOnOne ? (BR_DIRECT_RULE + '\n' + wireTxt) : wireTxt;
     var title = BR_TITLE_PREFIX + roomTitle(detail) + (isOneOnOne ? ' · 1:1' : '');
+    /* 2026-12-28 — 단톡방에서 ↩ 답장·@이름으로 본부장 1명을 지목하면 API 에도 지목 대상(reply_to_name·target_speaker)을 보낸다.
+       백엔드는 지목된 본부장 1명만 깊고 구체적으로 답한다(13명 전원 답변 대신). 1:1 방은 이미 1명이라 보내지 않는다. */
+    var targetHead = null;
+    if(!isOneOnOne){
+      if(replyCtx && replyCtx.name) targetHead = brHeadByName(replyCtx.name);
+      if(!targetHead) targetHead = brHeadFromMentions(txt);
+    }
+    var createOpts = {};
+    if(directOpts){ createOpts.direct = true; createOpts.directKey = directOpts.directKey; }
+    if(targetHead){ createOpts.targetHead = targetHead; }
     function fail(reason, status){
       replyBusy[rid] = false; hideTyping();
       if(status === 401){ S.br.available = false; S.br.reason = 'unauthorized'; try{ updateConnPill(); }catch(e){} }
@@ -4460,10 +4496,12 @@
     }
     brResolveThread(detail, directOpts).then(function(found){
       if(found && found.id){
-        return brFetch('/threads/' + encodeURIComponent(found.id) + '/messages', { method:'POST', body:{ body: wireTxt }, timeout: 90000 }).then(function(r){
+        var postBody = { body: wireTxt };
+        if(targetHead){ postBody.reply_to_name = targetHead.name; postBody.target_speaker = targetHead.key; }
+        return brFetch('/threads/' + encodeURIComponent(found.id) + '/messages', { method:'POST', body: postBody, timeout: 90000 }).then(function(r){
           if(r.status === 404 && r.json && r.json.error === 'thread_not_found'){
             var map = brLoadMap(); delete map[mapKey]; brSaveMap();
-            return brCreateThreadForRoom(detail, title, body, directOpts);
+            return brCreateThreadForRoom(detail, title, body, createOpts);
           }
           if(r.ok && r.json && r.json.ok){
             return { ok:true, replies: r.json.replies || [], engine: r.json.engine || 'fallback' };
@@ -4473,7 +4511,7 @@
       }
       /* 목록 조회 실패(네트워크·5xx)를 '스레드 없음'으로 오인해 새 스레드를 만들면 대화가 갈라진다 — 이번엔 포기하고 다음 시도에서 이어간다 */
       if(found && found.error){ return { ok:false, error:'thread_lookup_failed', status:0 }; }
-      return brCreateThreadForRoom(detail, title, body, directOpts);
+      return brCreateThreadForRoom(detail, title, body, createOpts);
     }).then(function(res){
       if(res && res.ok){ brAppendReplies(rid, detail, res.replies, res.engine, responder, txt); }
       else { fail((res && res.error) || '연결 실패', res && res.status); }
@@ -4494,6 +4532,7 @@
     var responder = cps.filter(function(p){ return p.panc_card_id; })[0] || cps[0];
     /* 답장 대상이 참여 본부장이면 그 본부장을 응답자로 우선 */
     if(replyCtx && replyCtx.name){ var named = cps.filter(function(p){ return p.owner_name === replyCtx.name; })[0]; if(named) responder = named; }
+    else { var mentioned = brHeadFromMentions(txt); if(mentioned){ var namedM = cps.filter(function(p){ return p.owner_name === mentioned.name; })[0]; if(namedM) responder = namedM; } }
     /* 도도톡 — 관리자 세션(의장실 AI)이 확인되면 /v1/admin/boardroom/* 를 우선 사용 */
     var brHits = brHeadsForRoom(detail);
     if(brHits.length){ brRequestReply(rid, txt, detail, brHits, responder, replyCtx); return; }
