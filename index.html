@@ -3686,26 +3686,51 @@
     return brFetch('/threads', { method:'POST', body: payload, timeout: 110000 }).then(function(r){
       if(r.ok && r.json && r.json.ok){
         var t = r.json.thread || {};
-        if(t.id){ var map = brLoadMap(); map[mapKey] = t.id; brSaveMap(); }
+        if(t.id){ var map = brLoadMap(); map[mapKey] = t.id; brSaveMap(); brThreadsCache.at = 0; brThreadsCache.threads = null; }
         var replies = (r.json.messages||[]).filter(function(m){ return m && m.speaker_key !== 'chair'; });
         return { ok:true, replies: replies, engine: r.json.engine || 'fallback' };
       }
       return { ok:false, error: (r.json && r.json.error) || ('http_' + r.status), status: r.status };
     });
   }
+  var brThreadsCache = { at:0, threads:null, promise:null };
+  /* 스레드 목록(최신 100) — 12초 캐시. 실패(네트워크·5xx)면 null 을 돌려줘 '없음'과 구분한다. */
+  function brListThreads(force){
+    if(!force && brThreadsCache.threads && (Date.now() - brThreadsCache.at) < 12000) return Promise.resolve(brThreadsCache.threads);
+    if(brThreadsCache.promise) return brThreadsCache.promise;
+    brThreadsCache.promise = brFetch('/threads?limit=100', { timeout: 20000 }).then(function(r){
+      brThreadsCache.promise = null;
+      if(r.ok && r.json && r.json.ok && Array.isArray(r.json.threads)){
+        brThreadsCache.threads = r.json.threads; brThreadsCache.at = Date.now();
+        return r.json.threads;
+      }
+      return null;
+    }).catch(function(){ brThreadsCache.promise = null; return null; });
+    return brThreadsCache.promise;
+  }
+  function brTitleCandidates(detail, opts){
+    var direct = !!(opts && opts.direct);
+    var out = [];
+    function add(t){ t = String(t||'').trim(); if(t && out.indexOf(t) < 0) out.push(t); }
+    add(BR_TITLE_PREFIX + roomTitle(detail) + (direct ? ' · 1:1' : ''));
+    var tp = String((detail && detail.topic) || '').trim();
+    if(tp) add(BR_TITLE_PREFIX + tp + (direct ? ' · 1:1' : ''));
+    if(direct){ add(BR_TITLE_PREFIX + roomTitle(detail)); if(tp) add(BR_TITLE_PREFIX + tp); }
+    return out;
+  }
   function brResolveThread(detail, opts){
     opts = opts || {};
     var mapKey = opts.direct ? ('direct:' + detail.room_id) : detail.room_id;
     var map = brLoadMap();
     if(map[mapKey]) return Promise.resolve({ id: map[mapKey] });
-    var title = BR_TITLE_PREFIX + roomTitle(detail) + (opts.direct ? ' · 1:1' : '');
-    return brFetch('/threads?limit=50', { timeout: 20000 }).then(function(r){
-      if(!r.ok || !r.json || !r.json.ok) return null;
+    var titles = brTitleCandidates(detail, opts);
+    return brListThreads().then(function(threads){
+      if(!threads) return { error:true }; /* 목록 확인 실패 — 이걸 '없음'으로 오인해 새 스레드를 만들지 않는다 */
       var hit = null;
-      (r.json.threads||[]).forEach(function(t){ if(!hit && t && t.title === title) hit = t; });
+      threads.forEach(function(t){ if(!hit && t && titles.indexOf(t.title) >= 0) hit = t; });
       if(hit && hit.id){ map[mapKey] = hit.id; brSaveMap(); return { id: hit.id }; }
-      return null;
-    }).catch(function(){ return null; });
+      return { id:null };
+    }).catch(function(){ return { error:true }; });
   }
 
   /* ================= 도도톡 ⇄ 의장실 AI(boardroom) 서버 대화 자동 동기화 =================
@@ -3843,42 +3868,47 @@
     var isOneOnOne = (brHits.length === 1 && cps.length === 1);
     var directOpts = isOneOnOne ? { direct:true, directKey: brHits[0].head.key || 'godohui' } : null;
     var mapKey = isOneOnOne ? ('direct:' + rid) : rid;
+    var titles = brTitleCandidates(detail, directOpts);
     function fetchThread(tid){
       return brFetch('/threads/' + encodeURIComponent(tid), { timeout: 20000 }).then(function(r){
-        if(r.status === 404){
-          var mp = brLoadMap(); if(mp[mapKey] === tid){ delete mp[mapKey]; brSaveMap(); }
-          return null;
-        }
         if(r.ok && r.json && r.json.ok) return r.json;
         return null;
       }).catch(function(){ return null; });
     }
-    var p = (function(){
+    /* 같은 제목('도도톡 · 본부장 12명 도도톡방' 등) 스레드가 서버에 여러 개(대화가 갈라짐)면
+       전부 불러와 시간순으로 합쳐 보여 준다. 새 대화의 보내기 대상(map)은 가장 최근 스레드로 고정. */
+    var p = brListThreads().then(function(threads){
+      if(!threads) return null;
       var mp = brLoadMap();
-      var tid = mp[mapKey];
-      if(tid){
-        return fetchThread(tid).then(function(j){
-          if(j) return j;
-          return brResolveThread(detail, directOpts).then(function(f){
-            if(!f || !f.id || f.id === tid) return null;
-            return fetchThread(f.id);
-          });
+      var mapped = mp[mapKey] || null;
+      var matches = threads.filter(function(t){ return t && t.id && titles.indexOf(t.title) >= 0; });
+      var ids = [];
+      matches.slice(0, 5).reverse().forEach(function(t){ if(ids.indexOf(t.id) < 0) ids.push(t.id); }); /* 오래된 → 최신 */
+      if(!ids.length && mapped) ids.push(mapped);
+      if(!ids.length) return null;
+      var newestId = matches.length ? matches[0].id : mapped;
+      if(newestId && mp[mapKey] !== newestId){ mp[mapKey] = newestId; brSaveMap(); }
+      var chain = Promise.resolve([]);
+      ids.forEach(function(tid){
+        chain = chain.then(function(acc){
+          return fetchThread(tid).then(function(j){ if(j && j.messages) acc.push(j); return acc; });
         });
-      }
-      return brResolveThread(detail, directOpts).then(function(f){
-        if(!f || !f.id) return null;
-        return fetchThread(f.id);
       });
-    })().then(function(j){
+      return chain;
+    }).then(function(list){
       delete brPullInFlight[rid];
-      if(!j || !j.messages) return false;
+      if(!list || !list.length) return false;
       var rm = findRoom(S.state, rid); if(!rm) return false;
-      var changed = brMergeServerMessages(rm, j.messages);
+      var allMsgs = [];
+      list.forEach(function(j){ (j.messages || []).forEach(function(m){ if(m) allMsgs.push(m); }); });
+      allMsgs.sort(function(a, b){ return String(a.created_at || '').localeCompare(String(b.created_at || '')); });
+      var changed = brMergeServerMessages(rm, allMsgs);
       var viewing = !!(S.room && S.room.room_id === rid);
       /* 서버에서 받아온 기존 대화는 새 알림이 아니다 — 안읽음으로 쌓지 않는다 */
       rm.last_read_seq = rm.msg_seq || 0;
-      if(j.thread && j.thread.updated_at){
-        var tAt = kstFromIso(j.thread.updated_at);
+      var newestJ = list[list.length - 1];
+      if(newestJ && newestJ.thread && newestJ.thread.updated_at){
+        var tAt = kstFromIso(newestJ.thread.updated_at);
         if(tAt && tAt > (rm.updated_at || '')) rm.updated_at = tAt;
       }
       if(changed > 0) saveStore();
@@ -3897,9 +3927,8 @@
   function brBootstrap(){
     if(!S.br || !S.br.available) return Promise.resolve(false);
     if(brBootPromise) return brBootPromise;
-    brBootPromise = brFetch('/threads?limit=100', { timeout: 20000 }).then(function(r){
-      if(!r.ok || !r.json || !r.json.ok) return false;
-      var threads = r.json.threads || [];
+    brBootPromise = brListThreads().then(function(threads){
+      if(!threads) return false;
       var map = brLoadMap();
       var storeChanged = false;
       var pullIds = [];
@@ -3915,12 +3944,8 @@
           try{ rid = createRoom(S.state, g.topic, g.ids.slice(), g.id, g.name, 0, E.SELF_OWNER); storeChanged = true; }
           catch(e){ return; }
         }
-        var cur = map[rid];
-        var curThread = null;
-        for(var i=0;i<threads.length;i++){ if(threads[i] && threads[i].id === cur){ curThread = threads[i]; break; } }
-        if(!curThread || curThread.title !== wantTitle){
-          if(map[rid] !== hit.id){ map[rid] = hit.id; brSaveMap(); }
-        }
+        /* 목록은 created_at 내림차순 — 첫 일치가 가장 최근 스레드 */
+        if(map[rid] !== hit.id){ map[rid] = hit.id; brSaveMap(); }
         brBootPulled[rid] = true;
         pullIds.push(rid);
       });
@@ -3965,6 +3990,8 @@
           return { ok:false, error: (r.json && r.json.error) || ('http_' + r.status), status: r.status };
         });
       }
+      /* 목록 조회 실패(네트워크·5xx)를 '스레드 없음'으로 오인해 새 스레드를 만들면 대화가 갈라진다 — 이번엔 포기하고 다음 시도에서 이어간다 */
+      if(found && found.error){ return { ok:false, error:'thread_lookup_failed', status:0 }; }
       return brCreateThreadForRoom(detail, title, body, directOpts);
     }).then(function(res){
       if(res && res.ok){ brAppendReplies(rid, detail, res.replies, res.engine, responder, txt); }

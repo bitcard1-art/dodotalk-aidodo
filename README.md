@@ -28,6 +28,7 @@
 - **해결** (관리자 세션 `S.br.available === true`일 때만):
   - 채팅 탭 부팅 시 서버의 최신 `도도톡 · 본부장 12명 도도톡방` 스레드(`GET /v1/admin/boardroom/threads`)를 로컬 방에 자동 연결(`aidodo_dodotalk_boardroom_map_v1`)하고 대화를 불러와 목록 미리보기까지 채운다.
   - 방에 들어갈 때마다(`enterRoom`) 서버 스레드(`GET /v1/admin/boardroom/threads/:id`) 메시지를 불러와 타임라인에 병합한다 — 서버 메시지 id(`br_sid`) + 발화자·본문 대조로 중복 방지, 기존 로컬 말풍선은 보존.
+  - 같은 제목의 스레드가 서버에 여러 개 있으면(대화가 갈라짐) 전부 불러와 시간순으로 합쳐 보여 주고, 새 대화는 가장 최근 스레드에 이어간다. 스레드 목록 조회 실패를 '없음'으로 오인해 새 스레드를 만들지 않는다.
   - 새 메시지 전송 후에도 서버 pull 로 재병합(누락 응답 복구·중복 0). 새로고침 시 직전에 보던 방(`sessionStorage acr_room`)을 그대로 복원.
 - 검증: `work/dodotalk-qa/qa_server_sync.py` (390×844, 빈 localStorage · 실서버 GET 응답 · POST는 모의) **30/30 PASS** — 로컬·라이브.
 
