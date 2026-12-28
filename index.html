@@ -2,7 +2,7 @@
 <html lang="ko" data-wide>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>도도톡 (DODO Talk) · 판크 1:1 내부 AI (시제품) — AIDODO</title>
 <meta name="description" content="도도톡(DODO Talk) — 에이도도 AI 협업방 시제품. 판크 명함 1장과 전용 내부 AI 1개(1:1)가 일정·장소·예산·견적을 먼저 조율하고, 기준을 넘는 것만 주인 승인으로 올립니다. 시뮬레이션 모드 · 시연용 테스트 데이터.">
@@ -683,6 +683,27 @@
     .chat-head .conn-pill{font-size:9px;padding:2px 5px}
     .chat-head .share-pill{font-size:8.5px;padding:2px 5px}
     .case-chain .cc-k{flex-basis:64px;width:64px}
+  }
+
+  /* ================= 도도톡 v5.1 — 모바일 화면 고정(핀치·더블탭 확대 / 좌우 밀림 차단) =================
+     실기기(안드로이드 삼성 인터넷) 제보: 친구 탭이 좌우로 잘리고 확대·가로 스크롤됨.
+     레이아웃 자체는 360/390/412에서 넘침 0이므로, 확대(줌)와 가로 팬을 문서 수준에서 잠근다. */
+  html{-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important;}
+  html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none;touch-action:pan-y;}
+  body{position:relative;min-width:0;}
+  #app{width:100%;max-width:100%;min-width:0;overflow-x:clip;}
+  #app img,#app svg,#app video,#app canvas{max-width:100%;}
+  /* 가로 스와이프 전용 영역만 가로 팬 허용(핀치 확대는 허용하지 않음) */
+  .folder-chips,.stage-row,.tool-chips,.agchips,.tablewrap,.drawer,.sheet,.chat-timeline{overscroll-behavior-x:contain;}
+  .folder-chips,.stage-row,.tool-chips,.agchips,.tablewrap{touch-action:pan-x pan-y;}
+  /* flex 축소 보장 — 긴 이름·부제목·배지가 행을 밀어내지 않도록 */
+  .topbar,.home-body,.flist,.fsec,.friend-row,.fmain,.room-item,.room-main,.panc-wrap,.panc-card,.panc-row,.pc-main,.chat-head,.chat-timeline,.msg,.msg .mcol,.chat-composer,.chat-input-row,.sheet,.drawer,.tabbar,.group-row{min-width:0;max-width:100%;}
+  .friend-row,.room-item,.panc-card,.panc-row,.group-row{width:100%;box-sizing:border-box;}
+  .fmain,.room-main,.pc-main{flex:1 1 auto;min-width:0;overflow:hidden;}
+  .ftag{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  /* 모바일 입력창 16px — 포커스 시 브라우저 자동 확대(삼성 인터넷·iOS) 차단 */
+  @media (max-width:640px){
+    input[type="text"],input[type="search"],input[type="email"],input:not([type]),textarea{font-size:16px !important;}
   }
 </style>
 </head>
@@ -4547,8 +4568,42 @@
 })();
 </script>
 <script>
-/* 도도톡 독립 PWA — 서비스 워커 등록(오프라인 캐시 없음, 앱 설치 조건만 채운다) */
-try{ if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); }); } }catch(e){}
+/* 도도톡 독립 PWA — 서비스 워커 등록(오프라인 캐시 없음, 앱 설치 조건만 채운다) + 화면 고정(확대 차단) */
+(function(){
+  /* 1) 화면 고정: 핀치(두 손가락)·더블탭·iOS gesture 확대 차단 */
+  try{
+    document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, {passive:false});
+    document.addEventListener('gesturechange', function(e){ e.preventDefault(); }, {passive:false});
+    document.addEventListener('touchmove', function(e){ if(e.touches && e.touches.length > 1 && e.cancelable){ e.preventDefault(); } }, {passive:false});
+    document.addEventListener('dblclick', function(e){ e.preventDefault(); }, {passive:false});
+    /* 브라우저가 사이트별 확대 배율을 기억했다면(삼성 인터넷 페이지 확대) 로드·복귀 때 viewport 메타를 다시 써서 배율을 1로 되돌린다 */
+    var VP = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+    function lockViewport(){
+      var m = document.querySelector('meta[name=viewport]');
+      if(!m) return;
+      if(m.getAttribute('content') !== VP){ m.setAttribute('content', VP); }
+      try{ if(window.scrollX && !document.body.classList.contains('sheet-open')) window.scrollTo(0, window.scrollY); }catch(_e){}
+    }
+    lockViewport();
+    window.addEventListener('pageshow', lockViewport);
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) lockViewport(); });
+  }catch(e){}
+  /* 2) 서비스 워커: 옛 워커로 캐시된 폰도 새 HTML을 즉시 받도록 sw.js 버전을 올리고, 갱신되면 한 번 새로고침 */
+  try{
+    if('serviceWorker' in navigator){
+      var hadController = !!navigator.serviceWorker.controller;
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function(){
+        if(!hadController || reloaded) return; reloaded = true;
+        try{ if(sessionStorage.getItem('dt_sw_reload_v51')) return; sessionStorage.setItem('dt_sw_reload_v51','1'); }catch(_e){}
+        location.reload();
+      });
+      window.addEventListener('load', function(){
+        navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).then(function(reg){ try{ reg.update(); }catch(_e){} }).catch(function(){});
+      });
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
