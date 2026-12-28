@@ -22,6 +22,15 @@
   - `판크` 탭: 내 공개 판크 명함 + 연결된 마이도도 명함 목록(기존 로드된 판크 공개 카드 데이터 재사용, 사진·이름·역할). 명함 누르면 공개 판크 명함 새 탭 열기, `1:1 톡` 버튼으로 바로 도도톡 대화 시작.
   - 하단 고지: `판크는 공개 명함 창구 · 기밀·단가·승인 기록은 AIDODO(마이도도)에만 보관`
 
+## 서버 대화 자동 동기화 (2026-12-28 · SW v52)
+
+- **문제**: 도도톡 타임라인은 `localStorage` 말풍선만 보여 주고 서버 `boardroom` 스레드 대화를 방에 들어갈 때 불러오지 않아, 새 기기·새 브라우저·저장소가 비면 「본부장 12명」 단체방이 텅 비어 보였다.
+- **해결** (관리자 세션 `S.br.available === true`일 때만):
+  - 채팅 탭 부팅 시 서버의 최신 `도도톡 · 본부장 12명 도도톡방` 스레드(`GET /v1/admin/boardroom/threads`)를 로컬 방에 자동 연결(`aidodo_dodotalk_boardroom_map_v1`)하고 대화를 불러와 목록 미리보기까지 채운다.
+  - 방에 들어갈 때마다(`enterRoom`) 서버 스레드(`GET /v1/admin/boardroom/threads/:id`) 메시지를 불러와 타임라인에 병합한다 — 서버 메시지 id(`br_sid`) + 발화자·본문 대조로 중복 방지, 기존 로컬 말풍선은 보존.
+  - 새 메시지 전송 후에도 서버 pull 로 재병합(누락 응답 복구·중복 0). 새로고침 시 직전에 보던 방(`sessionStorage acr_room`)을 그대로 복원.
+- 검증: `work/dodotalk-qa/qa_server_sync.py` (390×844, 빈 localStorage · 실서버 GET 응답 · POST는 모의) **30/30 PASS** — 로컬·라이브.
+
 ## 파일
 - `index.html` — 도도톡 앱 (방 ☰ 서랍·채팅 폴더/검색·초대 시트·의장실 AI `/v1/admin/boardroom` 연동)
 - `engine.js` — 도도톡 시뮬레이션 엔진 (`window.AICREngine`)
