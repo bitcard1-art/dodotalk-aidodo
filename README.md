@@ -112,4 +112,11 @@
 - **수정**: `brHeadsForRoom(room)` 이 `room.ext_talk === true` 이면 항상 빈 배열을 돌려준다 — `requestReply`(답변 생성)·`enterRoom`·`brPullRoom`(서버 동기화) 모두 내부 boardroom 경로를 건너뛰고 바이어용 공개 `/v1/pro/panc/ask` + `data/yujinseo-layers5.json` 경로만 탄다. `external_intake.wire_summary`·`counterpart_line` 에 `내부 용어(TRACE·정본·승인선·마이도도·판크·도도 광장) 금지 · '대표님·의장님' 대신 '고객님'` 규칙을 추가했다.
 - 검증: `work/dodotalk-qa/qa_ext_talk_buyer_guard.py` (390×844 · 라이브 · 모의 관리자 세션) — `?talk=d2` 에서 `화장품 제조 업체를 연결시켜 줄 수 있어` 전송 → 응답에 `TRACE`·`정본`·`마이도도`·`대표님` 0건 · 스크린샷 `downloads/dodotalk-ext-talk-buyer-390.png`.
 
+## 👥 친구 탭 — '본부장 d2~d13' 표기 정정 + 기본 펼침 (2026-12-28 · SW v61)
+
+- **소소 UI 발견**(캡처 `attachments/2026-12-28/15984-…`): 친구 탭 하단 섹션 접힘 라벨 `본부장 d2~d12 · 12명` → 실제 포함 목록(d2~d13, d1 고도희 제외)에 맞춰 범위를 목록에서 계산해 **`d2~d13 · 12명`**으로 표기한다.
+- **지시 `#149943` "Aidodo 직원은 나한데 보여야지"**: `S.boardOpen` 기본값을 `true` 로 바꿔 첫 진입에 본부장 d2~d13 목록이 바로 펼쳐 보이게 한다(접기/펼치기 토글은 그대로 동작).
+- 검증: `work/dodotalk-qa/qa_friends_board_open.py` (390×844 · 라이브) · 스크린샷 `downloads/dodotalk-friends-board-open-390.png`.
+
+
 

@@ -779,7 +779,7 @@
   var E = window.AICREngine;
   var STORE_KEY = 'aidodo_collab_room_v1';
   var S = { data:null, state:null, view:'home', room:null, sheet:null, openTable:false,
-    tab:'friends', searchOpen:false, search:'', chatFolder:'all', boardOpen:false, _focusSearch:false, noteDraft:'',
+    tab:'friends', searchOpen:false, search:'', chatFolder:'all', boardOpen:true, _focusSearch:false, noteDraft:'',
     listening:false, rec:null, voiceBase:'', voiceFinal:'', voiceSnap:'', br:null, rsearch:null, _focusRoomSearch:false,
     shareStatus:{ checked:false, ok:false, at:0, reason:null },
     sel:{stage:'stage1', ids:[], topic:''} };
@@ -2022,11 +2022,13 @@
     h += '<div class="fsec" data-sec="groups"><div class="sec-label">그룹 <span class="cnt">'+GROUPS.length+'</span></div>';
     GROUPS.forEach(function(g){ h += groupRow(g); });
     h += '</div>';
-    /* 본부장 d2~d12 (접힘/펼침) */
+    /* 본부장 d2~d13 — 기본 펼침(2026-12-28 지시 #149943 "Aidodo 직원은 나한데 보여야지") · 접기 토글 유지 */
     var board = (d.agents||[]).filter(function(a){ return a.d_code && a.d_code !== 'd1'; })
       .sort(function(a,b){ return (parseInt(String(a.d_code).replace(/\D/g,''),10)||0) - (parseInt(String(b.d_code).replace(/\D/g,''),10)||0); });
+    var bnums = board.map(function(a){ return parseInt(String(a.d_code).replace(/\D/g,''),10)||0; }).filter(function(n){ return n > 0; });
+    var bRange = bnums.length ? ('d' + Math.min.apply(null, bnums) + '~d' + Math.max.apply(null, bnums)) : '';
     h += '<div class="fsec" data-sec="board">'
-      + '<button class="sec-label seclab-btn" data-action="toggle-board" aria-expanded="'+(S.boardOpen?'true':'false')+'">본부장 <span class="cnt">d2~d12 · '+board.length+'명</span><span class="chev">'+(S.boardOpen?'접기 ▴':'펼치기 ▾')+'</span></button>'
+      + '<button class="sec-label seclab-btn" data-action="toggle-board" aria-expanded="'+(S.boardOpen?'true':'false')+'">본부장 <span class="cnt">'+(bRange?bRange+' · ':'')+board.length+'명</span><span class="chev">'+(S.boardOpen?'접기 ▴':'펼치기 ▾')+'</span></button>'
       + '<div class="board-wrap'+(S.boardOpen?' open':'')+'" id="boardWrap">';
     board.forEach(function(a){ h += friendRow(a); });
     h += '</div></div>';
@@ -4902,7 +4904,7 @@
       }catch(e){}
       S.state = null; invStore = null; brMap = null; prefsStore = null; S.room = null; S.view = 'home'; S.tab = 'friends';
       try{ applyFontSize(); }catch(e){}
-      S.search = ''; S.searchOpen = false; S.chatFolder = 'all'; S.sheet = null; S.boardOpen = false; S.rsearch = null;
+      S.search = ''; S.searchOpen = false; S.chatFolder = 'all'; S.sheet = null; S.boardOpen = true; S.rsearch = null;
       drawSheetOnly(); refreshData(); renderHome(); toast('이 브라우저의 도도톡 데이터를 초기화했습니다');
       return;
     }
