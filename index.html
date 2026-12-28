@@ -4876,7 +4876,7 @@
       var reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', function(){
         if(!hadController || reloaded) return; reloaded = true;
-        try{ if(sessionStorage.getItem('dt_sw_reload_v52')) return; sessionStorage.setItem('dt_sw_reload_v52','1'); }catch(_e){}
+        try{ if(sessionStorage.getItem('dt_sw_reload_v53')) return; sessionStorage.setItem('dt_sw_reload_v53','1'); }catch(_e){}
         location.reload();
       });
       window.addEventListener('load', function(){
