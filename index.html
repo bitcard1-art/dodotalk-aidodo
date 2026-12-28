@@ -3140,7 +3140,7 @@
      · 친구 탭(최초 루트)에서는 엔트리가 1개뿐이라 브라우저 뒤로 가기 = 사이트 나가기
      좌상단 ← 버튼도 같은 history.back()을 써서 popstate와 중복 pop이 없게 한다. */
   var NAV = (function(){
-    var H = [], hi = 0, ready = false, pending = false, applying = false;
+    var H = [], hi = 0, ready = false, pending = false, applying = false, consumeTimer = null;
     function curLayer(){
       if(S.view === 'room' && S.room) return { v:'room', rid:S.room.room_id };
       var tb = (S.tab === 'chats' || S.tab === 'panc') ? S.tab : 'friends';
@@ -3205,7 +3205,21 @@
         H.push({ k:ck, layer:{ v:cur.v, tab:cur.tab||null, rid:cur.rid||null }, sheet:true }); hi = H.length - 1;
         stPush(hi);
       } else if(!wantSheet && top.sheet){
-        if(hi > 0){ goIdx(hi - 1); }
+        if(hi > 0){
+          /* 시트 닫기 = 시트 엔트리 소비(history.back). 한 틱 뒤에 확인해
+             같은 틱에서 방 진입 등 화면 이동이 이어지면 그 화면으로 엔트리를 대체한다. */
+          if(consumeTimer == null){
+            consumeTimer = setTimeout(function(){
+              consumeTimer = null;
+              if(!ready || applying || pending) return;
+              var t2 = H[hi];
+              if(!S.sheet && t2 && t2.sheet){
+                if(keyOf(curLayer()) === t2.k) goIdx(hi - 1);
+                else sync();
+              }
+            }, 0);
+          }
+        }
         else { H[hi] = entry(cur, false); stReplace(hi); }
       }
     }
@@ -3902,7 +3916,6 @@
       if(res.ok){
         var invJ = loadInv(); invJ.joined.unshift({ code: codeJ, name: nameJ, at: nowKst(), server: true }); if(invJ.joined.length > 20) invJ.joined.length = 20; saveInv();
         var localId = applyServerJoin(res.json);
-        S.sheet = null; drawSheetOnly();
         enterRoom(localId);
         toast('실시간 공유 방에 입장했습니다 · 초대코드 ' + codeJ);
         return;
@@ -3915,7 +3928,6 @@
       }
       if(hitJ && (hitJ.type === 'room' || hitJ.type === 'agent')){
         var invJ2 = loadInv(); invJ2.joined.unshift({ code: codeJ, at: nowKst(), server: false }); if(invJ2.joined.length > 20) invJ2.joined.length = 20; saveInv();
-        S.sheet = null; drawSheetOnly();
         if(hitJ.type === 'room'){ enterRoom(hitJ.room_id); toast('입장코드로 방에 참여했습니다'); }
         else { openFriendRoom(hitJ.agent_id); toast('입장코드로 1:1 대화방을 열었습니다'); }
         return;
