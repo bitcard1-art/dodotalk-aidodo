@@ -106,3 +106,10 @@
 - **백엔드**(b2b-aidodo-api): `reply_to_name` · `target_speaker` · `target_participant` 또는 본문 `[답장 대상: 이름 — "…"]` 헤더 · `@이름` 멘션으로 본부장 1명이 지목되면 `TARGETED_REPLY_RULES`(쉬운 우리말 3~6문장 · 질문 직답 #1 · 실제 단계·방법·예시 · `[액션]` 금지 · 영어 약어 금지)로 그 1명만 답한다(`targeted`·`padded: 0`, Gemini 1회 호출). 지목이 없으면 기존대로 13명 전원 답변.
 - 검증: `work/dodotalk-qa/qa_reply_target_single.py` (390×844 · 라이브 실서버 POST) · 스크린샷 `downloads/dodotalk-reply-single-head-390.png`.
 
+## 🛡 외부 직통 상담방(ext_talk) — 관리자 로그인 세션이 있어도 내부 boardroom 경로 금지 (2026-12-28 · SW v60)
+
+- **제보**(실기기 캡처 `attachments/2026-12-28/15982-…`): 폰에 관리자 로그인 세션이 살아 있어 `?talk=d2`(외부 바이어 직통 상담방)에서도 내부 `/v1/admin/boardroom` direct 경로를 타고 `TRACE-1618`·`정본`·`대표님` 같은 내부 용어가 답변에 섞였다.
+- **수정**: `brHeadsForRoom(room)` 이 `room.ext_talk === true` 이면 항상 빈 배열을 돌려준다 — `requestReply`(답변 생성)·`enterRoom`·`brPullRoom`(서버 동기화) 모두 내부 boardroom 경로를 건너뛰고 바이어용 공개 `/v1/pro/panc/ask` + `data/yujinseo-layers5.json` 경로만 탄다. `external_intake.wire_summary`·`counterpart_line` 에 `내부 용어(TRACE·정본·승인선·마이도도·판크·도도 광장) 금지 · '대표님·의장님' 대신 '고객님'` 규칙을 추가했다.
+- 검증: `work/dodotalk-qa/qa_ext_talk_buyer_guard.py` (390×844 · 라이브 · 모의 관리자 세션) — `?talk=d2` 에서 `화장품 제조 업체를 연결시켜 줄 수 있어` 전송 → 응답에 `TRACE`·`정본`·`마이도도`·`대표님` 0건 · 스크린샷 `downloads/dodotalk-ext-talk-buyer-390.png`.
+
+

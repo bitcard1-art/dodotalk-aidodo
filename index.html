@@ -3852,7 +3852,8 @@
       '② 단가·계약·최종 조건은 내가 확정하지 않고 직접 확인한 뒤 답변드린다. 문의 접수·사실 확인·1차 안내는 바로 처리한다',
       '③ 먼저 인사·공감, 중학생도 알아듣는 쉬운 우리말 존댓말 카톡체 1~2문장. 번호 목록·보고서체·[액션] 금지. 영어 약어는 쉬운 말로 쓴다',
       '④ 모르는 수치·조건은 지어내지 말고 확인 후 답변드리겠다고 정직하게 답한다',
-      '⑤ 확인된 사실만 안내하며 계약·인증·성과는 보장하지 않는다'
+      '⑤ 확인된 사실만 안내하며 계약·인증·성과는 보장하지 않는다',
+      '⑥ 내부 용어(TRACE, 정본, 승인선, 마이도도, 판크, 도도 광장)는 절대 쓰지 않는다. 상대를 \'대표님·의장님\'이라 부르지 않고 \'고객님\'으로 부른다'
     ].join('\n');
   }
   function extTalkCounterpartLine(doc){
@@ -3860,7 +3861,7 @@
       var ex = doc && doc.external_intake;
       if(ex && ex.counterpart_line) return String(ex.counterpart_line);
     }catch(e){}
-    return "[대화 상대: 이메일 링크로 처음 찾아온 외부 바이어(손님). 회사 내부 용어·내부 브랜드명은 쓰지 말 것. 담당자가 AI 비서와 함께 24시간 먼저 받아 정리하고, 단가·최종 계약은 담당자가 직접 확인해 답변드리는 태도로 존댓말 카톡체]";
+    return "[대화 상대: 이메일 링크로 처음 찾아온 외부 바이어(손님). 회사 내부 용어(TRACE·정본·승인선·마이도도·판크·도도 광장)는 절대 쓰지 말 것. 상대를 '대표님·의장님'이라 부르지 말고 '고객님'으로 부른다. 담당자가 AI 비서와 함께 24시간 먼저 받아 정리하고, 단가·최종 계약은 담당자가 직접 확인해 답변드리는 태도로 존댓말 카톡체]";
   }
   function extTalkPancWire(txt, doc, agent){
     var q = String(txt || '').trim();
@@ -4051,6 +4052,9 @@
     return brProbePromise;
   }
   function brHeadsForRoom(room){
+    /* 2026-12-28 — 외부 바이어·손님 직통 상담방(ext_talk)은 관리자 로그인 세션이 살아 있어도
+       내부 /v1/admin/boardroom 경로를 타지 않는다(항상 바이어용 공개 /v1/pro/panc/ask 경로로만 답한다). */
+    if(room && room.ext_talk) return [];
     if(!S.br || !S.br.available || !S.br.heads || !S.br.heads.length) return [];
     var byName = {}; S.br.heads.forEach(function(h){ byName[h.name] = h; });
     var out = [];
