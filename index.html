@@ -845,6 +845,44 @@
     return true;
   }
 
+  /* 2026-12-28 — 본부장 단체방 정본 13명(d1~d13, 의장 포함 14명) + 참여자 중복 제거 마이그레이션.
+     · 저장된 옛 SEED(본부장 12명·유진서 '·무역' 표기)에서도 ia_d13 한지원 추가·직함 정본 갱신
+     · 옛 '본부장 12명 도도톡방' 방을 '본부장 13명 도도톡방'으로 올리고 참여자 = 의장 + d1~d13(14명)
+     · participant_ids 중복 제거(같은 internal_agent_id 1명만) — 사용자 criteria 수정은 보존. */
+  function migrateHeads13(st){
+    var changed = false;
+    var seedById = {};
+    (E.SEED.agents || []).forEach(function(a){ seedById[a.internal_agent_id] = a; });
+    var have = {};
+    (st.agents || []).forEach(function(a){
+      have[a.internal_agent_id] = 1;
+      var s = seedById[a.internal_agent_id];
+      if(!s) return;
+      ['owner_name','owner_title','organization','card_text','role_summary','panc_card_id','panc_card_url','d_code','group','card_verified','binding_status','layers5_url','layers5_schema'].forEach(function(k){
+        if(s[k] !== undefined && a[k] !== s[k]){ a[k] = s[k]; changed = true; }
+      });
+    });
+    (E.SEED.agents || []).forEach(function(s){ if(!have[s.internal_agent_id]){ st.agents.push(jcopy(s)); changed = true; } });
+    var board = null;
+    (typeof GROUPS !== 'undefined' ? GROUPS : []).forEach(function(g){ if(g.id === 'grp_board') board = g; });
+    (st.rooms || []).forEach(function(r){
+      if(!r || !Array.isArray(r.participant_ids)) return;
+      var seen = [];
+      r.participant_ids.forEach(function(id){ if(id && seen.indexOf(id) < 0) seen.push(id); });
+      if(seen.length !== r.participant_ids.length){ r.participant_ids = seen; changed = true; }
+      if(r.is_server) return;
+      var tp = String(r.topic || '');
+      var hasBoardIds = seen.indexOf('ia_d1') >= 0 && seen.indexOf('ia_d12') >= 0 && seen.indexOf('ia_d13') < 0 && seen.length <= 14;
+      var isBoard = /본부장\s*1[23]명/.test(tp) || hasBoardIds || r.preset_id === 'grp_board';
+      if(!isBoard || !board) return;
+      if(r.topic !== board.topic){ r.topic = board.topic; changed = true; }
+      if(r.preset_id === 'grp_board' && r.preset_label !== board.name){ r.preset_label = board.name; changed = true; }
+      var want = board.ids.slice();
+      if(r.participant_ids.slice().sort().join('|') !== want.slice().sort().join('|')){ r.participant_ids = want; changed = true; }
+    });
+    return changed;
+  }
+
   function trace(state, kind, actor, roomId, detail){
     state.trace_seq = (state.trace_seq||0)+1;
     var s = String(state.trace_seq); while(s.length<4) s = '0'+s;
@@ -966,9 +1004,26 @@
       row.group = ag.group;
       row.d_code = ag.d_code;
     });
-    /* 참여자 — 로컬 에이전트 + 서버 참여자(초대 링크로 들어온 사람·나) + 참여 AI 병합 */
+    /* 참여자 — 로컬 에이전트 + 서버 참여자(초대 링크로 들어온 사람·나) + 참여 AI 병합.
+       2026-12-28 수정: 같은 사람(internal_agent_id 또는 이름 정규화 기준)은 1명만 남긴다.
+       서버 방 ai_participants 가 로컬 본부장 13명과 같은 사람을 다시 실어 보내 '참여자 24명'처럼
+       2배 중복으로 보이던 문제(사용자 제보 #149299 "중복이 많아")를 구조적으로 막는다. */
     var selfLocal = parts.some(function(a){ return a.is_self; });
-    var participants = parts.map(function(a){
+    var participants = [];
+    var _pSeenId = {}, _pSeenName = {};
+    function pNormName(s){ return String(s||'').replace(/\s+/g,'').trim().toLowerCase(); }
+    function pushUniqueParticipant(p){
+      if(!p) return false;
+      var pid = String(p.internal_agent_id||'').replace(/^sp_/,'').trim();
+      var rawId = String(p.internal_agent_id||'').trim();
+      var pnm = pNormName(p.owner_name);
+      if((pid && _pSeenId[pid]) || (rawId && _pSeenId[rawId]) || (pnm && _pSeenName[pnm])) return false;
+      if(pid) _pSeenId[pid] = 1;
+      if(rawId) _pSeenId[rawId] = 1;
+      if(pnm) _pSeenName[pnm] = 1;
+      participants.push(p); return true;
+    }
+    parts.map(function(a){
       return {
         internal_agent_id: a.internal_agent_id, owner_name: a.owner_name, owner_title: a.owner_title,
         organization: a.organization, card_text: a.card_text, is_self: !!a.is_self, badge: badgeFor(a),
@@ -976,13 +1031,12 @@
         panc_card_id: a.panc_card_id, panc_card_url: a.panc_card_url,
         criteria: a.criteria, criteria_hash: a.criteria_hash, d_code: a.d_code, group: a.group
       };
-    });
+    }).forEach(pushUniqueParticipant);
     (room.server_participants || []).forEach(function(p){
       if(!p || p.status === 'left') return;
       var isMe = !!(room.my_participant_id && p.participant_id === room.my_participant_id);
       if(isMe && selfLocal) return;
-      if(participants.some(function(x){ return x.owner_name === p.display_name; })) return;
-      participants.push({
+      pushUniqueParticipant({
         internal_agent_id: 'sp_' + p.participant_id, owner_name: p.display_name,
         owner_title: isMe ? '나' : (p.role === 'host' ? '방장' : '참여자'), organization: '',
         card_text: '', is_self: isMe, badge: isMe ? '사람' : (p.role === 'host' ? '방장' : '참여자'),
@@ -992,7 +1046,7 @@
     });
     (room.ai_participants || []).forEach(function(a, ix){
       if(!a) return;
-      participants.push({
+      pushUniqueParticipant({
         internal_agent_id: a.agent_id || ('sai_' + ix), owner_name: a.name || 'AI', owner_title: a.role || '마이도도',
         organization: '', card_text: '', is_self: false, badge: a.role || '마이도도',
         card_verified: false, binding_status: null, panc_card_id: a.panc_card_id || null, panc_card_url: null,
@@ -1102,7 +1156,7 @@
     var seen = [];
     (participantIds||[]).forEach(function(p){ if(p && seen.indexOf(p)<0) seen.push(p); });
     if(seen.length<2) throw new Error('need_at_least_two_participants');
-    if(seen.length>12) throw new Error('too_many_participants');
+    if(seen.length>GROUP_MAX_PARTICIPANTS) throw new Error('too_many_participants');
     var known = state.agents.map(function(a){ return a.internal_agent_id; });
     var bad = seen.filter(function(p){ return known.indexOf(p)<0; });
     if(bad.length) throw new Error('unknown_agent:'+bad.join(','));
@@ -1208,9 +1262,10 @@
     } else {
       S.state = st;
       var chM = migrateStore(st);
+      var chH = migrateHeads13(st);
       var chC = false;
       (st.rooms||[]).forEach(function(r){ if(!r.case_id){ r.case_id = makeCaseId(r.room_id); chC = true; } });
-      if(chM || chC) saveStore();
+      if(chM || chH || chC) saveStore();
     }
     return S.state;
   }
@@ -1283,9 +1338,11 @@
     { id:'ia_mabeomseok', short:'디자인웍스' },
     { id:'ia_hwangkyeonghyeon', short:'서울식당' }
   ];
+  /* 2026-12-28 — 본부장 단체방 정본은 13명(d1~d13, 의장 포함 14명). 옛 '본부장 12명' 제목·방도 같은 방으로 매칭한다. */
+  var GROUP_MAX_PARTICIPANTS = 20;
   var GROUPS = [
-    { id:'grp_board', name:'본부장 12명', quick:'본부장 12명', sub:'d1~d12 · 12명', topic:'본부장 12명 도도톡방',
-      ids:['ia_d1','ia_d2','ia_d3','ia_d4','ia_d5','ia_d6','ia_d7','ia_d8','ia_d9','ia_d10','ia_d11','ia_d12'] },
+    { id:'grp_board', name:'본부장 13명', quick:'본부장 13명', sub:'d1~d13 · 의장 포함 14명', topic:'본부장 13명 도도톡방',
+      ids:['ia_yeongdo_lee','ia_d1','ia_d2','ia_d3','ia_d4','ia_d5','ia_d6','ia_d7','ia_d8','ia_d9','ia_d10','ia_d11','ia_d12','ia_d13'] },
     { id:'grp_friends', name:'지인 시연', quick:'이동수+친구들', sub:'이동수·마범석·황경현 · 3명', topic:'지인 시연 도도톡방',
       ids:['ia_leedongsu','ia_mabeomseok','ia_hwangkyeonghyeon'] }
   ];
@@ -2503,7 +2560,7 @@
   }
   function brStatusText(){
     if(!S.br || !S.br.checked) return '확인 중…';
-    if(S.br.available) return '연결됨 · 고도희·본부장 12명이 이영도 의장님을 알고 답합니다';
+    if(S.br.available) return '연결됨 · 고도희·본부장 13명이 이영도 의장님을 알고 답합니다';
     var r = S.br.reason || '';
     if(r === 'login' || r === 'unauthorized' || r === 'http_401' || r === 'http_403') r = '관리자 로그인 없음';
     else if(r === 'not_admin') r = '관리자 권한 없음';
@@ -2855,14 +2912,14 @@
     if(typeof sh.topic !== 'string') sh.topic = '';
     var sel = sh.ids;
     var h = '';
-    h += '<div class="sheet-sub">함께 대화할 사람·AI를 골라 주세요. 2명 이상 (최대 12명)</div>';
+    h += '<div class="sheet-sub">함께 대화할 사람·AI를 골라 주세요. 2명 이상 (최대 '+GROUP_MAX_PARTICIPANTS+'명)</div>';
     h += '<div class="ng-quick">';
     GROUPS.forEach(function(g){
       var on = sel.length===g.ids.length && g.ids.every(function(x){ return sel.indexOf(x)>=0; });
       h += '<button class="ng-chip'+(on?' on':'')+'" data-action="ng-quick" data-gid="'+esc(g.id)+'">'+esc(g.quick||g.name)+'</button>';
     });
     h += '</div>';
-    h += '<div class="ng-count">선택 <b>'+sel.length+'</b>명 · 최대 12명</div>';
+    h += '<div class="ng-count">선택 <b>'+sel.length+'</b>명 · 최대 '+GROUP_MAX_PARTICIPANTS+'명</div>';
     h += '<input class="ng-topic" id="ngTopic" type="text" maxlength="80" autocomplete="off" placeholder="주제 (선택) — 비워두면 자동 제목" value="'+esc(sh.topic||'')+'" aria-label="주제 (선택)">';
     h += '<div class="ng-hint">비워두면 자동 제목: '+esc(sel.length>=2 ? ngAutoTitle(sel) : '고도희 외 N명 도도톡방')+'</div>';
     h += '<div class="ng-list">';
@@ -3087,8 +3144,10 @@
         + creditRow('승인'+(by.approval?' · '+by.approval.count+'건':''), (by.approval ? by.approval.credits : 0)+'크레딧')
         + '</div>';
       h += '<div class="credit-total-row"><span>합계(추정)</span><span>'+total+'크레딧 · '+esc(won(total*unit))+'</span></div>';
-      h += '<div class="credit-note">'+esc(cp.note || E.CREDIT_PREVIEW_NOTE)+'</div>';
-      h += '<div class="credit-note">1크레딧='+unit+'원(추정) · 실제 결제는 없으며, 끝난 결과 단위로만 차감하는 방식 미리보기입니다.</div>';
+      /* 2026-12-28 수정(뮤즈 검수 #149335): cp.note 가 이미 '1크레딧=100원(추정) …' 전문일 때 같은 안내를 두 번 그리지 않는다 */
+      var note1 = String(cp.note || E.CREDIT_PREVIEW_NOTE || '');
+      h += '<div class="credit-note">'+esc(note1)+'</div>';
+      if(note1.indexOf('1크레딧') < 0) h += '<div class="credit-note">1크레딧='+unit+'원(추정) · 실제 결제는 없으며, 끝난 결과 단위로만 차감하는 방식 미리보기입니다.</div>';
     } else {
       var m = S.data.meta.credit_preview || {};
       h += '<div class="credit-top"><span class="credit-total">미리보기</span><span class="credit-free">시연 무료</span></div>';
@@ -3100,7 +3159,7 @@
         + creditRow('승인', '20크레딧 · 1건당')
         + '</div>';
       h += '<div class="credit-note">'+esc(m.note || E.CREDIT_PREVIEW_NOTE)+'</div>';
-      h += '<div class="credit-note">1크레딧='+esc(m.unit_krw_est||100)+'원(추정) · 실제 과금은 없으며, 끝난 결과 단위로만 차감하는 방식 미리보기입니다.</div>';
+      if(String(m.note || E.CREDIT_PREVIEW_NOTE || '').indexOf('1크레딧') < 0) h += '<div class="credit-note">1크레딧='+esc(m.unit_krw_est||100)+'원(추정) · 실제 과금은 없으며, 끝난 결과 단위로만 차감하는 방식 미리보기입니다.</div>';
     }
     h += '<div class="sheet-close-row"><button data-action="sheet-close">닫기</button></div>';
     return sheetShell('💳 크레딧', h);
@@ -3485,6 +3544,74 @@
   /* 사람 직접 말하기 — 내 말은 오른쪽 누적, 상대의 진짜 답(판크 AI → 실패 시 정직한 오프라인 시연)은 왼쪽에 이어 붙인다.
      이전 대화 말풍선은 절대 삭제·재생성하지 않는다. */
   var PANC_ASK_URL = 'https://api.aidodo.kr/v1/pro/panc/ask';
+
+  /* ===== 이동수 이사님 전용 layers_5 5층 서랍장 (공개 정본) — 판크 공개 창구 호출에 함께 전달 =====
+     · 판크 공개 창구(POST /v1/pro/panc/ask)는 우리 서버를 거치지 않고 판크 AI 에 바로 묻기 때문에
+       이동수 이사님 1:1 방에서는 layers_5 요약 + 대화 상대(이영도 = 케이알시스 의장님) 맥락을
+       메시지 앞에 함께 붙여 보낸다. (목록 message 상한 1000자 → 960자 안으로 유지)
+     · 정본 JSON: data/leedongsu-layers5.json (work/docs/leedongsu-layers5-20261228.json 과 동일)
+     · 금지 6개(내부 원가·비공개 연락처·개인 메일·API 키 등) 0건 검증본만 동봉한다. */
+  var LEEDONGSU_AGENT_ID = 'ia_leedongsu';
+  var LEEDONGSU_LAYERS5_URL = 'data/leedongsu-layers5.json';
+  var LEEDONGSU_WIRE_MAX = 960;
+  var LEEDONGSU_COUNTERPART_LINE = '[대화 상대: 이영도 — (주)케이알시스 의장님(호칭: 의장님/대표님). 케이알시스 전략영업본부장으로서 공개·협의 가능 범위에서 보고·협의하듯 간결히 답변]';
+  var LEEDONGSU_FALLBACK_SUMMARY = [
+    '[5층 서랍장 layers_5 · 이동수 · (주)케이알시스 전략영업본부 본부장/이사]',
+    '① 이동수 — (주)케이알시스 전략영업본부 본부장/이사 · 케이알시스 파트너/외부 전략영업 라인(AIDODO 내부 본부장 d1~d13 아님)',
+    '② 이영도 = (주)케이알시스 의장님·최종 의사결정자(호칭: 의장님/대표님). 케이알시스 사업·영업·일정·미팅은 공개·협의 가능 범위에서 보고·협의하듯 답한다',
+    '③ 케이알시스 공개 사업(판크·PPR·AI 에이전트·공공기관 유지보수·무인수납기·전자문서 EDC)·전략영업 협의·신년 모임·일정 조율. 자연스러운 1~3문장 존댓말',
+    '④ 모르는 수치·계약 조건은 지어내지 않고 "의장님, 해당 수치는 확인 후 보고드리겠습니다"로 정직하게 답한다',
+    '⑤ 판크 단방향 Push 허용 6·금지 6 준수 — AIDODO 내부 원가·마진·비공개 고객 연락처·개인 메일·API 키·내부 전략 회의 원문 절대 포함 금지 · DODO HADES 4관문 · 예외만 의장 승인'
+  ].join('\n');
+  var leedongsuLayers5Cache = null, leedongsuLayers5Promise = null;
+  function leedongsuLayers5Load(){
+    if(leedongsuLayers5Cache) return Promise.resolve(leedongsuLayers5Cache);
+    if(leedongsuLayers5Promise) return leedongsuLayers5Promise;
+    var ctl = null, to = null;
+    try{ ctl = new AbortController(); to = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 4000); }catch(e){}
+    leedongsuLayers5Promise = fetch(LEEDONGSU_LAYERS5_URL, { headers:{ 'Accept':'application/json' }, signal: ctl ? ctl.signal : undefined })
+      .then(function(res){ if(to) clearTimeout(to); return (res && res.ok) ? res.json() : null; })
+      .then(function(j){ leedongsuLayers5Promise = null; if(j && j.layers_5) leedongsuLayers5Cache = j; return leedongsuLayers5Cache; })
+      .catch(function(){ if(to) clearTimeout(to); leedongsuLayers5Promise = null; return null; });
+    return leedongsuLayers5Promise;
+  }
+  function leedongsuLayers5Summary(doc){
+    var l5 = doc && doc.layers_5;
+    if(!l5) return LEEDONGSU_FALLBACK_SUMMARY;
+    var id = l5['1_identity_layer'] || {}, l2 = l5['2_criteria_layer'] || {}, l3 = l5['3_execution_layer'] || {}, l4 = l5['4_learning_layer'] || {}, gv = l5['5_governance_layer'] || {};
+    var head = '[5층 서랍장 layers_5 · ' + (id.name || '이동수') + ' · ' + [id.organization, id.title].filter(Boolean).join(' ') + ']';
+    var rows = [head,
+      '① ' + (id.summary || id.exclusive_sentence || ''),
+      '② ' + (l2.summary || ''),
+      '③ ' + (l3.summary || ''),
+      '④ ' + (l4.summary || l4.unknown_policy || ''),
+      '⑤ ' + (gv.summary || gv.panc_push_policy || '')
+    ];
+    return rows.filter(function(s){ return String(s||'').replace(/^[①②③④⑤]\s*$/, '').trim().length > 0; }).join('\n');
+  }
+  function leedongsuCounterpartLine(doc){
+    try{
+      var cp = doc && doc.layers_5 && doc.layers_5['2_criteria_layer'] && doc.layers_5['2_criteria_layer'].counterpart_recognition;
+      if(cp && cp.counterpart_line) return String(cp.counterpart_line);
+    }catch(e){}
+    return LEEDONGSU_COUNTERPART_LINE;
+  }
+  function leedongsuPancWire(txt, doc){
+    var q = String(txt || '').trim();
+    var max = LEEDONGSU_WIRE_MAX;
+    var cpline = leedongsuCounterpartLine(doc);
+    var tail = '\n' + cpline + '\n[질문] ';
+    var sum = leedongsuLayers5Summary(doc);
+    function build(s){ return s + tail + q; }
+    if(build(sum).length <= max) return build(sum);
+    /* 질문이 길면 질문은 최대 420자까지 유지하고, 모자라면 요약 줄을 뒤(⑤→④→③)에서부터 줄인다 */
+    if(q.length > 420) q = q.slice(0, 419) + '…';
+    var lines = sum.split('\n');
+    var head = lines[0], body = lines.slice(1);
+    while(body.length > 1 && build(head + '\n' + body.join('\n')).length > max){ body.pop(); }
+    var w = build(head + '\n' + body.join('\n'));
+    return w.length > max ? w.slice(0, max) : w;
+  }
   var replyBusy = {}, replyQueue = {}, replyAgent = {}, degradedUntil = {};
   function localReply(agent, text){
     var t = String(text||'');
@@ -3493,6 +3620,11 @@
     var org = agent.organization || '';
     var role = agent.role_summary || agent.owner_title || '';
     function has(re){ return re.test(t); }
+    /* 이동수 이사님 layers_5 기준의 정직한 오프라인 폴백 (판크 응답 실패 시에만) */
+    if(agent.internal_agent_id === LEEDONGSU_AGENT_ID){
+      if(has(/누구|의장|알고|알아/)) return '네 의장님, (주)케이알시스 의장님이신 이영도 대표님이시죠. 저는 케이알시스 전략영업본부 이동수입니다.';
+      if(has(/영업|현황|실적|매출|수치|계약|견적|단가|예산/)) return '의장님, 케이알시스 영업 현황의 구체적인 수치·계약 조건은 확인 후 보고드리겠습니다.';
+    }
     if(has(/안녕|반가|하이|hello|\bhi\b|잘\s*지내|요즘|안부|지냈/i)){
       return '네, 잘 지내고 있어요. ' + (org ? org + ' 쪽 일은 차질 없이 돌아가고 있습니다. ' : '') + '오늘은 어떤 이야기를 나눠 볼까요?';
     }
@@ -3550,7 +3682,7 @@
 
   /* ================= 도도톡: 의장실 AI (/v1/admin/boardroom) 연동 =================
      · aidodo.kr 로그인 세션(aidodo_sid, Domain=aidodo.kr)을 credentials:'include' 로 보낸다.
-     · 관리자 세션이 200으로 통과하면 고도희·본부장 12명이 이영도 의장님을 알고 답하는
+     · 관리자 세션이 200으로 통과하면 고도희·본부장 13명이 이영도 의장님을 알고 답하는
        /v1/admin/boardroom/* 를 우선 사용한다.
      · 관리자 세션이 없으면(401) 기존 공개 판크 창구(/v1/pro/panc/ask) → 시연 폴백으로 정직하게 분기.
      · 관리자 키는 절대 브라우저에 넣지 않는다(쿠키 세션만). */
@@ -3740,10 +3872,18 @@
     }).catch(function(){ brThreadsCache.promise = null; return null; });
     return brThreadsCache.promise;
   }
+  /* 제목 별칭 — 2026-12-28 본부장 단체방 정본 13명 전환: 옛 '본부장 12명 도도톡방' 서버 스레드·방도 같은 방으로 매칭 */
+  function brTitleAliases(t){
+    var s = String(t||'');
+    var out = [s];
+    if(/본부장\s*13명/.test(s)) out.push(s.replace(/본부장\s*13명/g, '본부장 12명'));
+    else if(/본부장\s*12명/.test(s)) out.push(s.replace(/본부장\s*12명/g, '본부장 13명'));
+    return out;
+  }
   function brTitleCandidates(detail, opts){
     var direct = !!(opts && opts.direct);
     var out = [];
-    function add(t){ t = String(t||'').trim(); if(t && out.indexOf(t) < 0) out.push(t); }
+    function add(t){ String(t||'').trim(); brTitleAliases(String(t||'').trim()).forEach(function(x){ if(x && out.indexOf(x) < 0) out.push(x); }); }
     add(BR_TITLE_PREFIX + roomTitle(detail) + (direct ? ' · 1:1' : ''));
     var tp = String((detail && detail.topic) || '').trim();
     if(tp) add(BR_TITLE_PREFIX + tp + (direct ? ' · 1:1' : ''));
@@ -3771,7 +3911,7 @@
      · 해결: 관리자 세션(S.br.available)이면 방에 들어갈 때마다
          ① 서버 스레드(GET /v1/admin/boardroom/threads/:id) 메시지를 불러와 localStorage 타임라인에 병합
             (중복 방지: 서버 메시지 id br_sid + 발화자·본문 대조, 기존 로컬 말풍선은 보존)
-         ② 채팅 탭 부팅 시 서버의 최신 단체 스레드(도도톡 · 본부장 12명 도도톡방 등)를 로컬 방에 자동 연결
+         ② 채팅 탭 부팅 시 서버의 최신 단체 스레드(도도톡 · 본부장 13명 도도톡방 등)를 로컬 방에 자동 연결
        · 서버가 진실 원본이되, 서버에 없는 로컬 말풍선은 지우지 않는다. */
   function brTextNorm(t){ return String(t===undefined||t===null?'':t).replace(/\r\n/g,'\n').replace(/[ \t]+/g,' ').trim(); }
   function brParseReplyPrefix(b){
@@ -3936,7 +4076,7 @@
         return null;
       }).catch(function(){ return null; });
     }
-    /* 같은 제목('도도톡 · 본부장 12명 도도톡방' 등) 스레드가 서버에 여러 개(대화가 갈라짐)면
+    /* 같은 제목('도도톡 · 본부장 13명 도도톡방', 옛 '12명' 제목 포함) 스레드가 서버에 여러 개(대화가 갈라짐)면
        전부 불러와 시간순으로 합쳐 보여 준다. 새 대화의 보내기 대상(map)은 가장 최근 스레드로 고정. */
     var p = brListThreads().then(function(threads){
       if(!threads) return null;
@@ -3983,7 +4123,7 @@
     brPullInFlight[rid] = p;
     return p;
   }
-  /* 채팅 탭 — 관리자 세션이면 서버의 최신 도도톡 단체 스레드(본부장 12명 등)를 로컬 방에 자동 연결하고
+  /* 채팅 탭 — 관리자 세션이면 서버의 최신 도도톡 단체 스레드(본부장 13명 등)를 로컬 방에 자동 연결하고
      대화를 불러온다. localStorage 가 비어 있는 새 기기에서도 단체방이 목록에 나타나고 내용이 남는다. */
   function brBootstrap(){
     if(!S.br || !S.br.available) return Promise.resolve(false);
@@ -3994,11 +4134,11 @@
       var storeChanged = false;
       var pullIds = [];
       GROUPS.forEach(function(g){
-        var wantTitle = BR_TITLE_PREFIX + g.topic;
+        var wants = brTitleAliases(BR_TITLE_PREFIX + g.topic);
         var hit = null;
-        threads.forEach(function(t){ if(!hit && t && t.title === wantTitle) hit = t; });
+        threads.forEach(function(t){ if(!hit && t && wants.indexOf(t.title) >= 0) hit = t; });
         if(!hit) return;
-        var room = findRoomByParticipants(S.state, g.ids) || (S.state.rooms || []).filter(function(x){ return x && x.topic === g.topic; })[0] || null;
+        var room = findRoomByParticipants(S.state, g.ids) || (S.state.rooms || []).filter(function(x){ return x && brTitleAliases(x.topic).indexOf(g.topic) >= 0; })[0] || null;
         var rid;
         if(room){ rid = room.room_id; }
         else {
@@ -4130,13 +4270,14 @@
     }
     var ctl = null, to = null;
     var retried = 0; /* 서버 앞단 502·네트워크 순단만 1번 재시도(판크 응답 JSON이 없는 경우) */
+    var pancMessage = txt;
     function attempt(){
       try{
         ctl = new AbortController();
         to = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 15000);
         fetch(PANC_ASK_URL, {
           method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({ cardId: responder.panc_card_id, message: txt, sessionKey: room.panc_session_key, lang:'ko' }),
+          body: JSON.stringify({ cardId: responder.panc_card_id, message: pancMessage, sessionKey: room.panc_session_key, lang:'ko' }),
           signal: ctl ? ctl.signal : undefined
         }).then(function(res){
           return res.json().catch(function(){ return null; }).then(function(j){ return {status: res.status, json: j}; });
@@ -4164,7 +4305,15 @@
         degradedUntil[rid] = Date.now() + 30000; fallback('연결 실패');
       }
     }
-    attempt();
+    if(responder.internal_agent_id === LEEDONGSU_AGENT_ID){
+      /* layers_5 공개 정본(JSON) 로드 → 요약 + 대화 상대 맥락을 메시지 앞에 붙여 판크 창구로 전달 */
+      leedongsuLayers5Load().then(function(doc){
+        try{ pancMessage = leedongsuPancWire(txt, doc); }catch(e){ pancMessage = leedongsuPancWire(txt, null); }
+        attempt();
+      }).catch(function(){ pancMessage = leedongsuPancWire(txt, null); attempt(); });
+    } else {
+      attempt();
+    }
   }
   function directTalk(rawText){
     var inp = document.getElementById('noteInput');
@@ -4503,7 +4652,7 @@
       if(ti) shg.topic = ti.value;
       var idsG = (shg.ids||[]).slice();
       if(idsG.length<2){ toast('2명 이상 골라 주세요'); return; }
-      if(idsG.length>12){ toast('한 방에는 최대 12명까지'); return; }
+      if(idsG.length>GROUP_MAX_PARTICIPANTS){ toast('한 방에는 최대 '+GROUP_MAX_PARTICIPANTS+'명까지'); return; }
       if(!topicG) topicG = ngAutoTitle(idsG);
       t.disabled = true;
       try{
@@ -5120,7 +5269,7 @@
       var reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', function(){
         if(!hadController || reloaded) return; reloaded = true;
-        try{ if(sessionStorage.getItem('dt_sw_reload_v54')) return; sessionStorage.setItem('dt_sw_reload_v54','1'); }catch(_e){}
+        try{ if(sessionStorage.getItem('dt_sw_reload_v55')) return; sessionStorage.setItem('dt_sw_reload_v55','1'); }catch(_e){}
         location.reload();
       });
       window.addEventListener('load', function(){
