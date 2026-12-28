@@ -768,6 +768,67 @@
   .tsel-btns{display:flex;gap:8px;margin-top:10px}
   .tsel-btn{flex:1;border:1px solid #dbe2ee;background:#fff;border-radius:12px;min-height:46px;font-size:14px;font-weight:800;color:#334155}
   .tsel-btn.primary{border:0;background:var(--indigo);color:#fff}
+
+  /* ================= 🚨 중요 탭 (의장 승인 대기 + 도도톡 방 중요 이슈) — 2026-12-28 ================= */
+  .tabbtn .ti-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center}
+  .tabbtn .tab-badge{position:absolute;top:-4px;right:-14px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:900;line-height:17px;text-align:center;box-shadow:0 0 0 1.5px #fff;letter-spacing:0;white-space:nowrap;pointer-events:none}
+  .imp-body{padding:8px 12px 92px;gap:10px;background:#f6f7fa}
+  .imp-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 0 0}
+  .imp-chip{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:800;line-height:1.2;white-space:nowrap;min-height:34px}
+  .imp-chip b{font-weight:900}
+  .imp-chip.red{background:#fee2e2;color:#991b1b}
+  .imp-chip.amber{background:#fef3c7;color:#92400e}
+  .imp-chip.ghost{background:#fff;color:#334155;border:1px solid #dbe2ee}
+  .imp-chip:disabled{opacity:.6}
+  .imp-sec{background:#fff;border:1px solid #e6eaf1;border-radius:16px;padding:10px 10px 11px;min-width:0}
+  .imp-sec-h{display:flex;align-items:center;gap:6px;padding:2px 2px 8px;min-width:0}
+  .imp-sec-h .imp-ico{font-size:15px;line-height:1;flex:0 0 auto}
+  .imp-sec-h .imp-sec-t{font-size:13.5px;font-weight:900;color:#0f172a;letter-spacing:-.02em;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .imp-sec-h .imp-n{flex:0 0 auto;font-size:11px;font-weight:900;color:#fff;background:#ef4444;border-radius:999px;padding:1px 7px;line-height:1.5;white-space:nowrap}
+  .imp-sec-h .imp-n.zero{background:#cbd5e1;color:#334155}
+  .imp-sec-h .imp-more{margin-left:auto;font-size:11px;font-weight:800;color:#4f46e5;text-decoration:none;white-space:nowrap;flex:0 0 auto}
+  .imp-state{font-size:12.5px;color:#64748b;line-height:1.55;padding:12px 10px;background:#f8fafc;border-radius:12px;word-break:keep-all;overflow-wrap:anywhere}
+  .imp-state b{display:block;font-size:13px;color:#334155;font-weight:800}
+  .imp-state span{display:block;font-size:11.5px;margin-top:2px}
+  .imp-state .imp-login{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;border-radius:10px;background:#4f46e5;color:#fff;font-size:12px;font-weight:800;padding:8px 12px;text-decoration:none;min-height:36px}
+  .imp-retry{margin-top:8px;border:1px solid #dbe2ee;background:#fff;border-radius:10px;font-size:12px;font-weight:800;color:#334155;padding:8px 12px;min-height:36px}
+  .imp-card{background:#fff;border:1px solid #e6eaf1;border-radius:14px;padding:10px 11px;margin:0 0 8px;min-width:0}
+  .imp-card:last-child{margin-bottom:0}
+  .imp-card-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:5px;min-width:0}
+  .imp-tag{font-size:10px;font-weight:800;border-radius:999px;padding:2px 7px;background:#eef2ff;color:#3730a3;white-space:nowrap;line-height:1.4}
+  .imp-tag.pri{background:#fee2e2;color:#991b1b}
+  .imp-tag.rev{background:#e0e7ff;color:#4338ca}
+  .imp-time{margin-left:auto;font-size:10.5px;color:#94a3b8;font-weight:700;white-space:nowrap}
+  .imp-card-title{font-size:14px;font-weight:900;color:#0f172a;letter-spacing:-.02em;line-height:1.38;word-break:keep-all;overflow-wrap:anywhere}
+  .imp-card-sum{font-size:12.5px;color:#334155;line-height:1.5;margin-top:3px;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .imp-card-meta{font-size:11px;color:#64748b;font-weight:700;margin-top:5px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+  .imp-act{display:flex;gap:6px;margin-top:8px}
+  .imp-btn{flex:1;border:0;border-radius:11px;min-height:44px;font-size:13.5px;font-weight:900;padding:8px 10px;white-space:nowrap;line-height:1.2}
+  .imp-btn.ok{background:#059669;color:#fff}
+  .imp-btn.no{background:#fff;color:#b91c1c;border:1.5px solid #fca5a5}
+  .imp-btn.ghost{background:#eef2f7;color:#334155}
+  .imp-btn:disabled{opacity:.55}
+  .imp-confirm{margin-top:8px;border:1px solid #c7d2fe;background:#f5f7ff;border-radius:12px;padding:9px 10px;min-width:0}
+  .imp-confirm-msg{font-size:12px;color:#312e81;line-height:1.5;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+  .imp-confirm-msg b{font-weight:900}
+  .imp-confirm .imp-note{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:16px;margin-top:7px;outline:none;min-height:40px;background:#fff;min-width:0}
+  .imp-confirm .imp-note:focus{border-color:var(--indigo)}
+  .imp-confirm-err{font-size:11.5px;color:#b91c1c;font-weight:800;margin-top:6px;line-height:1.4}
+  .imp-confirm-btns{display:flex;gap:6px;margin-top:7px}
+  .imp-group{border:1px solid #eef1f5;border-radius:13px;margin-bottom:8px;overflow:hidden;min-width:0}
+  .imp-group:last-child{margin-bottom:0}
+  .imp-group-head{display:flex;align-items:center;gap:6px;width:100%;border:0;background:#f8fafc;text-align:left;padding:9px 10px;min-height:42px;min-width:0}
+  .imp-group-head .imp-g-name{flex:1;min-width:0;font-size:13px;font-weight:900;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .imp-group-head .imp-n{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#92400e;background:#fef3c7;border-radius:999px;padding:1px 7px;line-height:1.5}
+  .imp-group-head .imp-go{flex:0 0 auto;font-size:11px;font-weight:800;color:#4f46e5;white-space:nowrap}
+  .imp-item{display:block;width:100%;border:0;border-top:1px solid #f1f5f9;background:#fff;text-align:left;padding:8px 10px;min-width:0}
+  .imp-item-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+  .imp-item-top b{font-size:11.5px;font-weight:800;color:#334155;white-space:nowrap}
+  .imp-kw{font-size:9.5px;font-weight:900;border-radius:5px;padding:1px 5px;background:#fee2e2;color:#991b1b;line-height:1.45;white-space:nowrap}
+  .imp-item-txt{font-size:12.5px;color:#1e293b;line-height:1.5;margin-top:3px;word-break:break-word;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .imp-item-txt .imp-mark{background:#ffe066;color:inherit;border-radius:3px;padding:0 1px}
+  .imp-more-n{font-size:10.5px;color:#94a3b8;font-weight:700;padding:7px 10px 8px;border-top:1px solid #f1f5f9;line-height:1.4}
+  .imp-foot{font-size:10.5px;color:#94a3b8;line-height:1.5;text-align:center;padding:2px 6px 4px;word-break:keep-all}
 </style>
 </head>
 <body>
@@ -781,7 +842,7 @@
   var S = { data:null, state:null, view:'home', room:null, sheet:null, openTable:false,
     tab:'friends', searchOpen:false, search:'', chatFolder:'all', boardOpen:true, _focusSearch:false, noteDraft:'',
     listening:false, rec:null, voiceBase:'', voiceFinal:'', voiceSnap:'', br:null, rsearch:null, _focusRoomSearch:false,
-    shareStatus:{ checked:false, ok:false, at:0, reason:null },
+    shareStatus:{ checked:false, ok:false, at:0, reason:null }, imp:null,
     sel:{stage:'stage1', ids:[], topic:''} };
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -2134,6 +2195,308 @@
     h += '<div class="panc-notice" id="pancNotice">판크는 공개 명함 창구<br>기밀·단가·승인 기록은 AIDODO(마이도도)에만 보관</div>';
     return h;
   }
+
+  /* ================= 🚨 중요 탭 — 의장 승인 대기(실제 API) + 도도톡 방 중요 이슈(자동 추출) =================
+     2026-12-28 사용자 승인 #149966 "도도톡 하단 탭에 '중요' 전용 탭을 추가해 주세요." (2안 — 하단 4탭 [친구|채팅|🚨중요|판크])
+     · 승인 대기: 어드민 #approvals 와 같은 정본 API GET /v1/admin/approvals?status=pending (관리자 SSO 쿠키 credentials:'include').
+       ※ 소스 파일 이름은 chairApprovals(의장 통합 승인함)지만 실제 경로는 /v1/admin/approvals 다(/v1/admin/chair-approvals 아님).
+     · 관리자 세션이 없으면(401) 가짜 목록을 보여 주지 않고 '관리자 로그인 시 실제 승인 목록이 표시됩니다' 안내만 보여 준다.
+     · 승인/반려: POST /v1/admin/approvals/:decision_key/decide {decision:'approve'|'reject', note} — 실수 방지로 카드 안에서 한 번 더 확인.
+     · 톡방 이슈: S.state.rooms 최근 메시지에서 키워드 자동 추출 → 방별 묶음 → 누르면 그 방으로 점프. */
+  var IMP_AP_API = 'https://api.aidodo.kr/v1/admin/approvals';
+  var IMP_AP_WEB = 'https://cloud.aidodo.kr/admin/#approvals';
+  var IMP_SCAN_PER_ROOM = 60;   /* 방마다 최근 메시지 이만큼만 훑는다 */
+  var IMP_SHOW_PER_ROOM = 3;    /* 방마다 화면에 보여 줄 최근 중요 발언 수 */
+  var IMP_KW_WORDS = ['승인','결재','보류','장애','오류','계약','단가','환불','발송','미결','긴급','이슈'];
+  var IMP_KIND_ICON = { policy:'📌', dev:'🛠️', outreach:'📨', exception:'⚠️', infra:'🏗️' };
+  var impIssuesMemo = { sig:'', out:null };
+
+  function impKeywordsIn(text){
+    var t = String(text||''); if(!t) return [];
+    var hits = [];
+    for(var i=0;i<IMP_KW_WORDS.length;i++){ if(t.indexOf(IMP_KW_WORDS[i]) >= 0) hits.push(IMP_KW_WORDS[i]); }
+    if(/(^|[^A-Za-z])FAIL([^A-Za-z]|$)/i.test(t)) hits.push('FAIL');
+    if(/(^|[^0-9])502([^0-9]|$)/.test(t)) hits.push('502');
+    return hits;
+  }
+  function impTalkIssues(){
+    var rooms = (S.state && S.state.rooms) || [];
+    var sig = rooms.map(function(r){ return r.room_id + ':' + (r.msg_seq||0) + ':' + ((r.messages||[]).length); }).join('|');
+    if(impIssuesMemo.sig === sig && impIssuesMemo.out) return impIssuesMemo.out;
+    var groups = [], total = 0;
+    rooms.forEach(function(room){
+      var msgs = room.messages || [];
+      if(!msgs.length) return;
+      var start = Math.max(0, msgs.length - IMP_SCAN_PER_ROOM);
+      var hits = [];
+      for(var i = msgs.length - 1; i >= start; i--){
+        var m = msgs[i]; if(!m) continue;
+        if(m.generator === 'greet') continue;   /* 첫 인사말은 이슈가 아니다 */
+        var txt = cleanBubbleText(m.text);
+        var kws = impKeywordsIn(txt);
+        if(!kws.length) continue;
+        hits.push({ msg: m, kws: kws, text: txt });
+      }
+      if(!hits.length) return;
+      total += hits.length;
+      groups.push({ room_id: room.room_id, name: roomDisplayName(room), count: hits.length, items: hits.slice(0, IMP_SHOW_PER_ROOM), latest: String((hits[0].msg && hits[0].msg.created_at) || '') });
+    });
+    groups.sort(function(a,b){ return b.latest.localeCompare(a.latest); });
+    var out = { groups: groups, total: total };
+    impIssuesMemo = { sig: sig, out: out };
+    return out;
+  }
+  function impAprCount(){
+    var st = S.imp || {};
+    if(!st.admin || st.err) return 0;
+    var n = Number(st.pending); if(!isFinite(n)) n = (st.items||[]).length;
+    return Math.max(n, (st.items||[]).length);
+  }
+  function impBadgeCount(){ return impAprCount() + impTalkIssues().total; }
+  function impBadgeTitle(){
+    var st = S.imp || {};
+    var a = (st.admin && !st.err) ? impAprCount() : null;
+    return '중요 — 승인 대기 ' + (a === null ? '–' : a) + ' · 톡방 이슈 ' + impTalkIssues().total;
+  }
+  function updateImpTabBadge(){
+    var el = document.getElementById('impTabBadge'); if(!el) return;
+    var n = impBadgeCount();
+    if(n > 0){ el.textContent = n > 99 ? '99+' : String(n); el.style.display = ''; }
+    else { el.textContent = ''; el.style.display = 'none'; }
+    var btn = el.closest ? el.closest('.tabbtn') : null;
+    if(btn){ try{ btn.setAttribute('title', impBadgeTitle()); }catch(e){} }
+  }
+  function impFmtTime(s){
+    var t = String(s||'');
+    if(/[zZ]$|[+-]\d{2}:\d{2}$/.test(t)){
+      var d = new Date(t); if(!isNaN(d.getTime())){
+        var k = new Date(d.getTime() + 9*3600*1000);
+        return pad2(k.getUTCMonth()+1) + '-' + pad2(k.getUTCDate()) + ' ' + pad2(k.getUTCHours()) + ':' + pad2(k.getUTCMinutes());
+      }
+    }
+    var m = t.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[ T](\d{1,2}):(\d{2})/);
+    if(m) return pad2(+m[2]) + '-' + pad2(+m[3]) + ' ' + pad2(+m[4]) + ':' + m[5];
+    return t.slice(0,16);
+  }
+  function impHlText(raw){
+    var t = String(raw||'').replace(/\s+/g, ' ').trim();
+    if(t.length > 150) t = t.slice(0, 150) + '…';
+    return esc(t).replace(/승인|결재|보류|장애|오류|FAIL|502|계약|단가|환불|발송|미결|긴급|이슈/gi, function(s){ return '<mark class="imp-mark">' + s + '</mark>'; });
+  }
+  function impDivLabel(code){
+    var c = String(code||'').toLowerCase(); if(!c) return '';
+    if(c === 'chair') return '의장실';
+    var d = S.imp && S.imp.divs && S.imp.divs[c];
+    if(d) return c.toUpperCase() + (d.head ? ' ' + d.head : (d.short ? ' ' + d.short : ''));
+    return c.toUpperCase();
+  }
+  function impLoadMeta(){
+    var st = S.imp; if(!st || st.divs || st.divsLoading) return Promise.resolve();
+    st.divsLoading = true;
+    return fetch(IMP_AP_API + '/meta', { credentials:'include', cache:'no-store', headers:{ 'Accept':'application/json' } })
+      .then(function(r){ return r.json().catch(function(){ return null; }); })
+      .then(function(j){
+        st.divsLoading = false;
+        if(j && j.ok && Array.isArray(j.divisions)){ var m = {}; j.divisions.forEach(function(d){ if(d && d.code) m[d.code] = d; }); st.divs = m; try{ impPatchDom(); }catch(e){} }
+      })
+      .catch(function(){ st.divsLoading = false; });
+  }
+  function impFetchList(){
+    var st = S.imp;
+    return fetch(IMP_AP_API + '?status=pending&limit=50', { credentials:'include', cache:'no-store', headers:{ 'Accept':'application/json' } })
+      .then(function(res){ return res.json().catch(function(){ return null; }).then(function(j){ return { status: res.status, ok: res.ok, json: j }; }); })
+      .then(function(r){
+        st.checked = true; st.at = Date.now();
+        if(r.status === 401 || r.status === 403){
+          st.admin = false; st.auth = (r.status === 401 ? 'login' : 'not_admin'); st.items = []; st.pending = 0; st.err = null; return;
+        }
+        if(!r.ok || !r.json || !r.json.ok){ st.admin = false; st.err = 'http_' + r.status; st.items = []; return; }
+        st.admin = true; st.auth = 'admin'; st.err = null;
+        var items = (r.json.items || []).filter(function(it){ return it && (it.status || 'pending') === 'pending'; });
+        st.items = items;
+        var pc = (r.json.pending_count !== undefined) ? Number(r.json.pending_count) : (r.json.summary ? Number(r.json.summary.pending) : items.length);
+        st.pending = isFinite(pc) ? pc : items.length;
+        if(st.confirm && !items.some(function(it){ return String(it.decision_key) === String(st.confirm.key); })) st.confirm = null;
+        try{ impLoadMeta(); }catch(e){}
+      })
+      .catch(function(){ st.checked = true; st.at = Date.now(); st.err = 'network'; });
+  }
+  function impEnsure(force){
+    if(!S.imp) S.imp = { checked:false, loading:false, at:0, admin:false, auth:'unknown', items:[], pending:0, err:null, confirm:null, busy:false, divs:null, divsLoading:false };
+    var st = S.imp;
+    if(st.loading) return;
+    if(!force && st.checked && (Date.now() - st.at) < 30000) return;
+    st.loading = true; st.err = null;
+    var finish = function(){ st.loading = false; st.at = Date.now(); try{ impPatchDom(); }catch(e){} };
+    var haveBr = !!(S.br && S.br.checked && (Date.now() - (S.br.at||0)) < 120000);
+    var probe = (force || !haveBr) ? Promise.resolve().then(function(){ return brProbe(!!force); }) : Promise.resolve(!!S.br.available);
+    probe.then(function(ok){
+      if(!ok){
+        st.checked = true; st.admin = false; st.items = []; st.pending = 0; st.auth = 'login';
+        if(S.br && S.br.reason === 'not_admin') st.auth = 'not_admin';
+        else if(S.br && S.br.reason === 'network') st.err = 'network';
+        finish(); return;
+      }
+      return impFetchList().then(finish);
+    }).catch(function(){ st.checked = true; st.err = 'network'; finish(); });
+  }
+  function impSubmitDecision(){
+    var st = S.imp; if(!st || !st.confirm || st.busy) return;
+    var key = st.confirm.key, decision = st.confirm.decision === 'reject' ? 'reject' : 'approve';
+    var noteEl = document.querySelector('#impBody .imp-note');
+    var note = String(noteEl ? noteEl.value : (st.confirm.note || '')).trim().slice(0, 300);
+    st.busy = true; st.confirm.note = note; st.confirm.err = null; impPatchDom();
+    fetch(IMP_AP_API + '/' + encodeURIComponent(key) + '/decide', {
+      method:'POST', credentials:'include', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
+      body: JSON.stringify({ decision: decision, note: note || undefined })
+    }).then(function(res){ return res.json().catch(function(){ return null; }).then(function(j){ return { status: res.status, ok: res.ok, json: j }; }); })
+      .then(function(r){
+        st.busy = false;
+        var j = r.json || {};
+        if(r.ok && j.ok){
+          st.confirm = null;
+          toast(String(j.note || (decision === 'approve' ? '의장 승인 완료' : '의장 반려')).slice(0, 120));
+          st.items = (st.items||[]).filter(function(it){ return String(it.decision_key) !== String(key); });
+          st.pending = Math.max(0, (Number(st.pending)||0) - 1);
+          st.at = 0; st.loading = false;
+          impPatchDom();
+          impEnsure(false);   /* 서버 정본을 다시 읽어 실제 상태로 맞춘다(정직) */
+          return;
+        }
+        if(r.status === 401 || r.status === 403){ st.confirm = null; st.admin = false; st.auth = 'login'; st.err = null; st.items = []; st.pending = 0; toast('관리자 로그인이 필요합니다'); impPatchDom(); return; }
+        if(r.status === 409){ st.confirm = null; toast('이미 처리된 안건입니다 — 목록을 새로 고칩니다'); st.at = 0; impPatchDom(); impEnsure(false); return; }
+        st.confirm.err = (j.error || ('http_' + r.status));
+        toast('처리하지 못했습니다 — ' + (j.error || ('http_' + r.status)));
+        impPatchDom();
+      })
+      .catch(function(){ st.busy = false; st.confirm.err = 'network'; toast('네트워크 오류 — 처리하지 못했습니다'); impPatchDom(); });
+  }
+  function impAprCardHtml(it){
+    var st = S.imp || {};
+    var key = String(it.decision_key || it.id || '');
+    var kindIcon = IMP_KIND_ICON[it.kind] || '📋';
+    var kindLabel = it.kind_label || it.kind || '안건';
+    var tags = '<span class="imp-tag kind">' + kindIcon + ' ' + esc(kindLabel) + '</span>';
+    if(it.priority === 'high') tags += '<span class="imp-tag pri">먼저 볼 안건</span>';
+    if(Number(it.revision) > 1) tags += '<span class="imp-tag rev">재상정 ' + esc(it.revision) + '차</span>';
+    var divs = (it.target_divisions || []).filter(Boolean).map(impDivLabel).filter(Boolean).join(' · ');
+    var meta = [];
+    if(divs) meta.push('👥 ' + esc(divs));
+    var src = [it.requested_by, it.source].filter(Boolean).join(' · ');
+    if(src) meta.push(esc(String(src).slice(0, 80)));
+    var confirm = (st.confirm && String(st.confirm.key) === key) ? st.confirm : null;
+    var h = '<div class="imp-card ap" data-ap-key="' + esc(key) + '">';
+    h += '<div class="imp-card-top">' + tags + '<span class="imp-time">' + esc(impFmtTime(it.created_at)) + '</span></div>';
+    h += '<div class="imp-card-title">' + esc(it.title || '(제목 없음)') + '</div>';
+    if(it.summary) h += '<div class="imp-card-sum">' + esc(String(it.summary).replace(/\s+/g, ' ').slice(0, 220)) + '</div>';
+    if(meta.length) h += '<div class="imp-card-meta">' + meta.join(' · ') + '</div>';
+    if(confirm){
+      h += '<div class="imp-confirm">'
+        + '<div class="imp-confirm-msg">' + (confirm.decision === 'approve'
+            ? '이 안건을 <b>승인</b>할까요? 승인하면 고도희 총괄(d1)과 담당 본부에 실행 일감이 바로 배정됩니다.'
+            : '이 안건을 <b>반려</b>할까요? 반려하면 실행 일감은 배정되지 않고, 어드민에서 수정 지시로 다시 올릴 수 있습니다.') + '</div>'
+        + '<input class="imp-note" type="text" maxlength="300" autocomplete="off" placeholder="한 줄 메모 (선택)" value="' + esc(confirm.note || '') + '" aria-label="의장 메모">'
+        + (confirm.err ? '<div class="imp-confirm-err">처리하지 못했습니다 — ' + esc(confirm.err) + '</div>' : '')
+        + '<div class="imp-confirm-btns">'
+        + '<button type="button" class="imp-btn ghost" data-action="imp-ap-cancel"' + (st.busy ? ' disabled' : '') + '>취소</button>'
+        + '<button type="button" class="imp-btn ' + (confirm.decision === 'approve' ? 'ok' : 'no') + '" data-action="imp-ap-go" data-key="' + esc(key) + '" data-decision="' + esc(confirm.decision) + '"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? '처리 중…' : (confirm.decision === 'approve' ? '승인 확정' : '반려 확정')) + '</button>'
+        + '</div></div>';
+    } else {
+      h += '<div class="imp-act">'
+        + '<button type="button" class="imp-btn ok" data-action="imp-ap-ask" data-key="' + esc(key) + '" data-decision="approve">✓ 승인</button>'
+        + '<button type="button" class="imp-btn no" data-action="imp-ap-ask" data-key="' + esc(key) + '" data-decision="reject">↩ 반려</button>'
+        + '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function impAprSectionHtml(){
+    var st = S.imp || {};
+    var n = impAprCount();
+    var mode = st.err ? 'error' : (st.admin ? 'admin' : (st.checked ? 'login' : 'loading'));
+    var h = '<section class="imp-sec" id="impSecApr" data-imp-ap="' + mode + '">';
+    h += '<div class="imp-sec-h"><span class="imp-ico">⚖️</span><span class="imp-sec-t">의장 승인 대기</span>'
+      + '<span class="imp-n' + (n ? '' : ' zero') + '" id="impAprN">' + (st.admin && !st.err ? n : '–') + '</span>'
+      + '<a class="imp-more" href="' + IMP_AP_WEB + '" target="_blank" rel="noopener">승인함 전체 ↗</a></div>';
+    if(st.err){
+      h += '<div class="imp-state" id="impAprErr"><b>승인함을 불러오지 못했습니다</b><span>사유: ' + esc(st.err) + ' — 잠시 뒤 다시 시도해 주세요.</span>'
+        + '<button type="button" class="imp-retry" data-action="imp-refresh">다시 시도</button></div>';
+    } else if(!st.checked){
+      h += '<div class="imp-state" id="impAprLoading">승인함을 확인하는 중…</div>';
+    } else if(!st.admin){
+      var loginUrl = 'https://cloud.aidodo.kr/account/?next=' + encodeURIComponent(location.href);
+      h += '<div class="imp-state login" id="impAprLogin"><b>관리자 로그인 시 실제 승인 목록이 표시됩니다</b>'
+        + '<span>' + (st.auth === 'not_admin' ? '지금 로그인한 계정은 관리자(의장) 권한이 없습니다.' : '지금은 이 브라우저에 관리자(의장) 로그인 세션이 없습니다.') + '</span>'
+        + '<a class="imp-login" href="' + esc(loginUrl) + '" target="_blank" rel="noopener">AIDODO 통합 로그인</a></div>';
+    } else if(!(st.items || []).length){
+      h += '<div class="imp-state" id="impAprEmpty">대기 중인 의장 승인 안건이 없습니다.</div>';
+    } else {
+      h += '<div id="impAprList">';
+      (st.items || []).forEach(function(it){ h += impAprCardHtml(it); });
+      h += '</div>';
+    }
+    h += '</section>';
+    return h;
+  }
+  function impTalkSectionHtml(tk){
+    var h = '<section class="imp-sec" id="impSecTalk">';
+    h += '<div class="imp-sec-h"><span class="imp-ico">💬</span><span class="imp-sec-t">도도톡 방 중요 이슈</span>'
+      + '<span class="imp-n' + (tk.total ? '' : ' zero') + '" id="impTalkN">' + tk.total + '</span>'
+      + '<span class="imp-more" style="color:#94a3b8;font-weight:700">최근 메시지 자동 추출</span></div>';
+    if(!tk.groups.length){
+      h += '<div class="imp-state" id="impTalkEmpty">도도톡 방 최근 메시지에서 승인·계약·장애 같은 중요 키워드가 잡히지 않았습니다.</div>';
+    } else {
+      h += '<div id="impTalkList">';
+      tk.groups.forEach(function(g){
+        h += '<div class="imp-group" data-room="' + esc(g.room_id) + '">';
+        h += '<button type="button" class="imp-group-head" data-action="imp-jump" data-id="' + esc(g.room_id) + '">'
+          + '<span class="imp-g-name">' + esc(g.name) + '</span>'
+          + '<span class="imp-n">' + g.count + '</span>'
+          + '<span class="imp-go">방으로 이동 ›</span></button>';
+        g.items.forEach(function(x){
+          var m = x.msg || {};
+          var who = m.owner_name || (m.speaker_kind === 'human' ? '나' : (m.speaker_kind === 'agent' ? 'AI' : ''));
+          h += '<button type="button" class="imp-item" data-action="imp-jump" data-id="' + esc(g.room_id) + '">'
+            + '<div class="imp-item-top">' + (who ? '<b>' + esc(who) + '</b>' : '')
+            + x.kws.map(function(k){ return '<span class="imp-kw">' + esc(k) + '</span>'; }).join('')
+            + '<span class="imp-time">' + esc(impFmtTime(m.created_at)) + '</span></div>'
+            + '<div class="imp-item-txt">' + impHlText(x.text) + '</div>'
+            + '</button>';
+        });
+        if(g.count > g.items.length) h += '<div class="imp-more-n">이 방에 ' + (g.count - g.items.length) + '건 더 있습니다 — 방으로 이동해 확인하세요</div>';
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+    h += '</section>';
+    return h;
+  }
+  function impBodyHtml(){
+    var st = S.imp || {};
+    var tk = impTalkIssues();
+    var apN = impAprCount();
+    var apTxt = (st.admin && !st.err) ? String(apN) : (st.err ? '!' : '–');
+    var h = '<div class="imp-chips" id="impChips">'
+      + '<span class="imp-chip red" id="impChipApr">승인 대기 <b>' + apTxt + '</b></span>'
+      + '<span class="imp-chip amber" id="impChipTalk">톡방 이슈 <b>' + tk.total + '</b></span>'
+      + '<button type="button" class="imp-chip ghost" data-action="imp-refresh" id="impRefreshBtn"' + (st.loading ? ' disabled' : '') + '>🔄 ' + (st.loading ? '새로고침 중…' : '전체 새로고침') + '</button>'
+      + '</div>';
+    h += impAprSectionHtml();
+    h += impTalkSectionHtml(tk);
+    h += '<div class="imp-foot">승인 대기는 어드민 의장 통합 승인함과 같은 목록입니다 · 톡방 이슈는 이 브라우저에 불러온 도도톡 방의 최근 메시지에서 키워드(승인·결재·보류·장애·오류·FAIL·502·계약·단가·환불·발송·미결·긴급·이슈)로 자동 추출합니다.</div>';
+    return h;
+  }
+  function importantTabHtml(){
+    return '<div class="home-body imp-body" id="impBody">' + impBodyHtml() + '</div>';
+  }
+  function impPatchDom(){
+    try{ updateImpTabBadge(); }catch(e){}
+    var el = document.getElementById('impBody');
+    if(el && S.view === 'home' && S.tab === 'important'){
+      try{ el.innerHTML = impBodyHtml(); }catch(e){}
+    }
+  }
+
   function otherOfRoom(r){
     var ids = r.participant_ids || [];
     var others = ids.filter(function(x){ return x !== E.SELF_AGENT_ID; });
@@ -2209,13 +2572,14 @@
     var app = document.getElementById('app');
     app.classList.remove('room-mode'); app.classList.add('home-mode');
     document.body.classList.remove('sheet-open');
-    if(S.tab !== 'chats' && S.tab !== 'panc') S.tab = 'friends';
+    if(S.tab !== 'chats' && S.tab !== 'panc' && S.tab !== 'important') S.tab = 'friends';
     var isFriends = S.tab === 'friends';
     var isChats = S.tab === 'chats';
     var isPanc = S.tab === 'panc';
+    var isImportant = S.tab === 'important';
     var html = '';
-    html += '<div class="topbar home-top"><div class="brand"><span class="bt">도도톡</span><span class="bsub">'+(isFriends?'친구':isPanc?'판크':'채팅')+'</span></div><span class="sp"></span>';
-    if(!isPanc){
+    html += '<div class="topbar home-top"><div class="brand"><span class="bt">도도톡</span><span class="bsub">'+(isFriends?'친구':isPanc?'판크':isImportant?'중요':'채팅')+'</span></div><span class="sp"></span>';
+    if(!isPanc && !isImportant){
       html += '<button class="iconbtn'+(S.searchOpen?' on':'')+'" data-action="toggle-search" aria-label="검색" title="검색">🔍</button>';
       if(isFriends){
         html += '<button class="iconbtn plus-ic" data-action="open-invite-sheet" aria-label="친구 추가·초대" title="친구 추가·초대">👤<span class="pl">+</span></button>';
@@ -2225,13 +2589,16 @@
     }
     html += '<button class="iconbtn" data-action="open-settings" aria-label="설정" title="설정">⚙️</button>';
     html += '</div>';
-    html += isFriends ? friendsTabHtml() : (isPanc ? pancTabHtml() : chatsTabHtml());
+    html += isFriends ? friendsTabHtml() : (isPanc ? pancTabHtml() : (isImportant ? importantTabHtml() : chatsTabHtml()));
+    var impBadgeNow = impBadgeCount();
     html += '<nav class="tabbar" aria-label="홈 탭">'
       + '<button class="tabbtn'+(isFriends?' on':'')+'" data-action="tab" data-tab="friends" aria-current="'+(isFriends?'page':'false')+'"><span class="ti">👤</span><span>친구</span></button>'
       + '<button class="tabbtn'+(isChats?' on':'')+'" data-action="tab" data-tab="chats" aria-current="'+(isChats?'page':'false')+'"><span class="ti">💬</span><span>채팅</span></button>'
+      + '<button class="tabbtn'+(isImportant?' on':'')+'" data-action="tab" data-tab="important" aria-current="'+(isImportant?'page':'false')+'" aria-label="중요" title="'+esc(impBadgeTitle())+'"><span class="ti-wrap"><span class="ti">🚨</span><span class="tab-badge" id="impTabBadge"'+(impBadgeNow>0?'':' style="display:none"')+'>'+(impBadgeNow>0?(impBadgeNow>99?'99+':String(impBadgeNow)):'')+'</span></span><span>중요</span></button>'
       + '<button class="tabbtn'+(isPanc?' on':'')+'" data-action="tab" data-tab="panc" aria-current="'+(isPanc?'page':'false')+'"><span class="ti">📇</span><span>판크</span></button>'
       + '</nav>';
     app.innerHTML = html;
+    if(isImportant){ try{ impEnsure(false); }catch(e){} }
     if(S._focusSearch){
       var el = document.getElementById(isFriends ? 'friendSearch' : (isChats ? 'chatSearch' : ''));
       if(el){ el.focus(); var v = el.value; el.value = ''; el.value = v; }
@@ -2966,9 +3333,9 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v58-board-group-empty-20261228';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v62-important-tab-20261228';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
-  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v58'; }
+  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v62'; }
   function loadSwMeta(){
     if(S.swMeta && (S.swMeta.loading || (S.swMeta.at && (Date.now() - S.swMeta.at) < 60000))) return;
     S.swMeta = { loading:true };
@@ -3455,11 +3822,12 @@
      · 채팅·판크 탭이면 → 친구 탭으로 복귀
      · 친구 탭(최초 루트)에서는 엔트리가 1개뿐이라 브라우저 뒤로 가기 = 사이트 나가기
      좌상단 ← 버튼도 같은 history.back()을 써서 popstate와 중복 pop이 없게 한다. */
+  function homeTabOf(t){ return (t === 'chats' || t === 'panc' || t === 'important') ? t : 'friends'; }
   var NAV = (function(){
     var H = [], hi = 0, ready = false, pending = false, applying = false, consumeTimer = null;
     function curLayer(){
       if(S.view === 'room' && S.room) return { v:'room', rid:S.room.room_id };
-      var tb = (S.tab === 'chats' || S.tab === 'panc') ? S.tab : 'friends';
+      var tb = homeTabOf(S.tab);
       return { v:'home', tab:tb };
     }
     function keyOf(l){ return l.v === 'room' ? 'r:' + l.rid : 'h:' + l.tab; }
@@ -3474,7 +3842,7 @@
     }
     function init(cleanPath){
       var l = curLayer();
-      var tb = (S.tab === 'chats' || S.tab === 'panc') ? S.tab : 'friends';
+      var tb = homeTabOf(S.tab);
       var url = cleanPath ? location.pathname : '';
       if(l.v === 'room'){
         /* 방 복원(새로고침): 히스토리 루트(목록)를 한 번 얹어 뒤로 가기 = 목록 */
@@ -4868,10 +5236,39 @@
 
     if(act==='tab'){
       var tbRaw = t.getAttribute('data-tab');
-      var tb = (tbRaw==='chats' || tbRaw==='panc') ? tbRaw : 'friends';
+      var tb = (tbRaw==='chats' || tbRaw==='panc' || tbRaw==='important') ? tbRaw : 'friends';
       S.tab = tb; S.searchOpen = false; S.search = ''; S.sheet = null; drawSheetOnly();
       try{ sessionStorage.setItem('acr_tab', tb); }catch(e){}
       renderHome(); return;
+    }
+    /* 🚨 중요 탭 — 전체 새로고침 · 승인/반려(카드 안 확인) · 톡방 이슈 → 방 점프 */
+    if(act==='imp-refresh'){
+      if(S.imp){ S.imp.checked = false; S.imp.at = 0; }
+      impIssuesMemo.sig = '';
+      try{ impPatchDom(); }catch(e){}
+      try{ impEnsure(true); }catch(e){}
+      return;
+    }
+    if(act==='imp-ap-ask'){
+      var apKey = t.getAttribute('data-key'), apDec = t.getAttribute('data-decision') === 'reject' ? 'reject' : 'approve';
+      if(!S.imp || !apKey) return;
+      S.imp.confirm = { key: apKey, decision: apDec, note: '' };
+      impPatchDom();
+      try{ var cfEl = document.querySelector('#impBody .imp-confirm'); if(cfEl && cfEl.scrollIntoView) cfEl.scrollIntoView({ block:'nearest' }); }catch(e){}
+      return;
+    }
+    if(act==='imp-ap-cancel'){
+      if(S.imp){ S.imp.confirm = null; impPatchDom(); }
+      return;
+    }
+    if(act==='imp-ap-go'){
+      impSubmitDecision();
+      return;
+    }
+    if(act==='imp-jump'){
+      var impRid = t.getAttribute('data-id');
+      if(impRid){ try{ enterRoom(impRid); }catch(e){ toast('방을 열지 못했습니다'); } }
+      return;
     }
     if(act==='toggle-search'){
       S.searchOpen = !S.searchOpen; S.search = ''; S._focusSearch = S.searchOpen;
@@ -5439,6 +5836,7 @@
       return;
     }
     if(t.id==='folderNameInput' && S.sheet && S.sheet.kind==='settings'){ S.sheet.folderDraft = t.value || ''; return; }
+    if(t.classList && t.classList.contains('imp-note') && S.imp && S.imp.confirm){ S.imp.confirm.note = t.value || ''; return; }
   });
   document.addEventListener('compositionend', function(ev){
     var t = ev.target; if(!t) return;
@@ -5468,6 +5866,10 @@
     if(ev.target.id==='roomNameInput'){
       if(composing) return;
       ev.preventDefault(); var rb=document.querySelector('[data-action=room-name-save]'); if(rb) rb.click();
+    }
+    if(ev.target.classList && ev.target.classList.contains('imp-note')){
+      if(composing) return;
+      ev.preventDefault(); impSubmitDecision(); return;
     }
     if(ev.target.id==='roomSearchInput'){
       if(composing) return;
@@ -5663,9 +6065,10 @@
       var inviteParam = params ? params.get('invite') : null;
       /* 외부 직통 상담방 딥링크 — ?talk=d2 · ?talk=ia_d2 · ?agent=ia_d2 (전 직원 공용) */
       var talkParam = params ? (params.get('talk') || params.get('agent') || null) : null;
-      if(tabParam==='chats' || tabParam==='friends' || tabParam==='panc'){ S.tab = tabParam; }
+      if(tabParam==='chats' || tabParam==='friends' || tabParam==='panc' || tabParam==='important'){ S.tab = tabParam; }
       else {
         try{ S.tab = sessionStorage.getItem('acr_tab') || 'friends'; }catch(e){ S.tab = 'friends'; }
+        if(S.tab !== 'chats' && S.tab !== 'panc' && S.tab !== 'important') S.tab = 'friends';
       }
       var lastView = null;
       try{ lastView = sessionStorage.getItem('acr_view'); }catch(e){}
@@ -5694,6 +6097,8 @@
       /* 의장실 AI(관리자 세션) · 도도톡 공유 서버 가능 여부 확인 — 실패해도 오프라인 시연으로 정직하게 동작 */
       try{ brProbe(); }catch(e){}
       try{ shareProbe(); }catch(e){}
+      /* 🚨 중요 탭 배지·승인 대기 건수 미리 확인(관리자 세션이면 실제 승인함 API, 아니면 안내만) */
+      try{ impEnsure(false); }catch(e){}
       if(joinParam){
         /* 초대 링크 dodotalk.aidodo.kr/?join=XXXXXX — 이름만 입력하면 서버 방 입장
            루트(목록) 엔트리 위에 입장 시트를 얹어, 입장 후 뒤로 가기 1회 = 사이트 이탈 없이 목록 복귀 */

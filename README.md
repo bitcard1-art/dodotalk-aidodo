@@ -18,7 +18,8 @@
   - 서버 연결 성공 = `실시간 공유` 배지, 실패 = `오프라인 시연` 폴백.
   - 상태 표기 지침: `sender_type` 3종 — `human`(본인 오른쪽 연민트 / 상대 왼쪽 흰색), `my_ai`(**마이도도**, 오른쪽 연노랑 + 배지), `peer_ai`(**상대 마이도도**, 왼쪽 흰색 + 배지). `is_auto`·`agent_id`·`panc_card_id`·승인 대기(`needs_approval`/`pending_approval_count`) 지원.
   - 방 목록에 `has_auto_ai_log` = `AI 조율`, `pending_approval_count` = `승인 대기 N` 작은 배지.
-- **하단 탭 3개**: `친구` | `채팅` | `판크`
+- **하단 탭 4개 (SW v62)**: `친구` | `채팅` | `🚨 중요` | `판크`
+  - `중요` 탭: 의장 승인 대기(어드민 `#approvals` 정본 API) + 도도톡 방 중요 이슈 자동 추출 — 아래 v62 절 참고.
   - `판크` 탭: 내 공개 판크 명함 + 연결된 마이도도 명함 목록(기존 로드된 판크 공개 카드 데이터 재사용, 사진·이름·역할). 명함 누르면 공개 판크 명함 새 탭 열기, `1:1 톡` 버튼으로 바로 도도톡 대화 시작.
   - 하단 고지: `판크는 공개 명함 창구 · 기밀·단가·승인 기록은 AIDODO(마이도도)에만 보관`
 
@@ -118,5 +119,16 @@
 - **지시 `#149943` "Aidodo 직원은 나한데 보여야지"**: `S.boardOpen` 기본값을 `true` 로 바꿔 첫 진입에 본부장 d2~d13 목록이 바로 펼쳐 보이게 한다(접기/펼치기 토글은 그대로 동작).
 - 검증: `work/dodotalk-qa/qa_friends_board_open.py` (390×844 · 라이브) · 스크린샷 `downloads/dodotalk-friends-board-open-390.png`.
 
+## 🚨 하단 '중요' 전용 4탭 + 의장 승인함 연동 + 톡방 중요 이슈 (2026-12-28 · SW v62)
 
+- **사용자 지시 `#149966`** (2안 확정): "도도톡 하단 탭에 '중요' 전용 탭을 추가해 주세요." — 팀장마다 매일 오는 결과물·중요 이슈를 톡방 100개 일일이 눌러 볼 수 없다는 요구.
+- **하단 탭바 4탭**: `[친구 | 채팅 | 🚨 중요 | 판크]` — `data-tab="important"`, 빨간 숫자 배지(`#impTabBadge`, 승인 대기 + 톡방 이슈 합계), `?tab=important`·`sessionStorage acr_tab` 복원, 뒤로 가기(popstate) 계층에도 `important` 포함. 모바일 360/390/412px 1줄 정렬 · 가로 넘침 0px.
+- **섹션 A · 의장 승인 대기 (실제 API)** — 어드민 `#approvals` 와 같은 정본 `GET /v1/admin/approvals?status=pending&limit=50` (+ `/meta` 로 담당 본부 이름). 관리자 SSO 쿠키만 사용(`credentials:'include'`, 관리자 키는 브라우저에 넣지 않음).
+  - 카드: 종류 태그(📌 policy·🛠️ dev·📨 outreach·⚠️ exception·🏗️ infra) · `먼저 볼 안건`(priority high) · 제목 · 요약 · 담당 본부(`👥 D10 오태훈`) · 올린 곳 · 시각(KST) · `[✓ 승인] [↩ 반려]`.
+  - `[승인]/[반려]` → 카드 안에서 한 번 더 확인(실행 일감 배정 안내 + 한 줄 메모 선택) → `POST /v1/admin/approvals/:decision_key/decide {decision, note}` → 응답 `note`(도도 광장 TRACE·실행 배정)를 토스트로 보여 주고 서버 정본 목록을 다시 GET. 409(이미 처리)면 새로고침 안내.
+  - **관리자 세션이 없으면(401)** 가짜 목록 없이 `관리자 로그인 시 실제 승인 목록이 표시됩니다` + `AIDODO 통합 로그인` 링크만 보여 준다. 실패 시 `승인함을 불러오지 못했습니다 — 사유: …` + `다시 시도`.
+  - `승인함 전체 ↗` 링크 → `https://cloud.aidodo.kr/admin/#approvals`.
+- **섹션 B · 도도톡 방 중요 이슈 (자동 추출)** — `S.state.rooms` 의 방별 **최근 60개 메시지**에서 키워드 `승인·결재·보류·장애·오류·FAIL·502·계약·단가·환불·발송·미결·긴급·이슈` 매칭 메시지를 방별로 묶어 표시(방마다 최신 3건 + `N건 더 있습니다`). 첫 인사말(`generator:'greet'`)은 제외. 키워드는 노란 마크, 방 묶음 헤더·발언을 누르면 **그 방으로 바로 점프**(`enterRoom`), 뒤로 가기 → `중요` 탭 복귀. `502`·`FAIL` 은 숫자·영문 경계로 매칭.
+- **상단 요약 칩**: `승인 대기 N`(비로그인 `–`) · `톡방 이슈 M` · `🔄 전체 새로고침`(관리자 세션 재확인 + 목록 다시 읽기).
+- **검증**: `work/dodotalk-qa/qa_important_tab.py local|live` — 390×844 Playwright, 실서버 승인/반려 호출 0(라우트 모의). 38/38 PASS — 하단 4탭 정렬·배지 색(#ef4444)·중요 탭 렌더·비로그인 로그인 안내(가짜 카드 0 · 승인함 GET 0)·톡방 이슈 8건/3방 추출·인사말 제외·방 점프·뒤로 가기 복귀·새로고침·관리자 모의 승인/반려 POST payload·칩·배지 갱신·전환 360/390/412 넘침 0px·콘솔 0·`bitcard1` 0. 스크린샷 `downloads/dodotalk-important-tab-390.png`(목록) · `downloads/dodotalk-important-tab-tabs-390.png`(하단 4탭+배지) · `downloads/dodotalk-important-noadmin-390.png`(비로그인 안내).
 
