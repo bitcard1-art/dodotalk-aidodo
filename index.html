@@ -254,6 +254,29 @@
   .room-time{font-size:10px;color:#b0b8c4;white-space:nowrap}
   .chats-empty{padding:44px 16px;text-align:center;color:#94a3b8;font-size:13px;line-height:1.6}
   .chats-foot{display:block;width:100%;border:0;background:transparent;text-align:center;font-size:10.5px;color:#9aa3b2;padding:14px 12px 6px;line-height:1.4}
+  /* 도도톡 3탭 — 판크(PANC) 공개 명함 탭 */
+  .panc-wrap{display:flex;flex-direction:column;gap:9px;padding:10px 14px 4px;min-width:0}
+  .panc-sec-title{font-size:12px;font-weight:800;color:#64748b;margin:6px 2px 0;letter-spacing:-.01em}
+  .panc-card{background:#fff;border:1px solid #e6eaf1;border-radius:16px;padding:14px;display:flex;align-items:center;gap:12px;min-width:0;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+  .panc-card.me{border-color:#c7d2fe;background:linear-gradient(135deg,#ffffff 0%,#f5f7ff 100%)}
+  .panc-card .avatar{flex:0 0 auto;width:58px;height:58px;font-size:20px;border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
+  .panc-card .avatar img.av-img,.panc-row .avatar img.av-img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+  .panc-row{background:#fff;border:1px solid #e6eaf1;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:11px;min-width:0}
+  .panc-row .avatar{flex:0 0 auto;width:44px;height:44px;font-size:16px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(15,23,42,.06)}
+  .panc-card .pc-main,.panc-row .pc-main{flex:1;min-width:0;display:block;text-decoration:none;color:inherit}
+  .panc-card .pc-main b{display:block;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .panc-row .pc-main b{display:block;font-size:14px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .panc-card .pc-main small,.panc-row .pc-main small{display:block;font-size:11.5px;color:#64748b;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .pc-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .pc-tag{font-size:9.5px;font-weight:800;border-radius:999px;padding:2px 7px;background:#eef2ff;color:#3730a3;white-space:nowrap}
+  .pc-tag.pub{background:#ecfdf5;color:#047857}
+  .panc-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+  .panc-btn{border:0;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;line-height:1.2}
+  .panc-btn.open{background:#eef2ff;color:#3730a3}
+  .panc-btn.talk{background:#10b981;color:#fff}
+  .panc-btn.muted{background:#f1f5f9;color:#64748b}
+  .panc-row .panc-btn{padding:7px 9px;font-size:10.5px}
+  .panc-notice{margin:8px 2px 4px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:10.5px;color:#64748b;font-weight:700;line-height:1.45;text-align:center}
   .tabbar{flex:0 0 auto;position:sticky;bottom:0;z-index:36;background:#fff;border-top:1px solid #edf0f4;display:flex;padding:3px 0 calc(3px + env(safe-area-inset-bottom));margin-top:auto}
   .tabbtn{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10.5px;font-weight:700;color:#a0aab8;padding:4px 0 3px;min-height:48px;line-height:1.2}
   .tabbtn .ti{font-size:19px;line-height:1.15;filter:grayscale(1);opacity:.5}
@@ -334,6 +357,23 @@
   .chat-timeline .msg.left .bub{background:#fff;border:0;border-top-left-radius:5px;color:#111827}
   .chat-timeline .msg.right .bub{background:var(--own-ai);border:0;border-top-right-radius:5px;color:#111827}
   .chat-timeline .msg.human .bub{background:var(--own);border:0;border-top-right-radius:5px;color:#111827}
+  /* 도도톡 실시간 다자 공유 — sender_type 3종(human/my_ai/peer_ai) · 공유 배지 · AI 조율 배지 · 승인 버튼 */
+  .chat-timeline .msg.my-ai .bub{background:var(--own-ai);border:0;border-top-right-radius:5px;color:#111827}
+  .chat-timeline .msg.peer-ai .bub{background:#fff;border:0;border-top-left-radius:5px;color:#111827}
+  .chat-timeline .msg.other-human .bub{background:#fff;border:0;border-top-left-radius:5px;color:#111827}
+  .chat-timeline .badge.myai{background:#fde68a;color:#78350f}
+  .chat-timeline .badge.peerai{background:#e2e8f0;color:#334155}
+  .share-pill{flex:0 0 auto;font-size:9.5px;font-weight:800;border-radius:999px;padding:2px 7px;white-space:nowrap;line-height:1.45}
+  .share-pill.live{background:#dbeafe;color:#1d4ed8}
+  .share-pill.offline{background:#fee2e2;color:#b91c1c}
+  .auto-ai-badge{display:inline-block;margin-left:4px;font-size:9px;font-weight:800;padding:1px 5px;border-radius:999px;background:#ede9fe;color:#5b21b6;vertical-align:1px;line-height:1.35}
+  .auto-ai-badge.wait{background:#fef3c7;color:#92400e}
+  .ai-approval{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px;font-weight:800;color:#92400e;flex-wrap:wrap}
+  .ai-approval.done{color:#166534}
+  .ai-approval.rej{color:#b91c1c}
+  .ai-approval .aia-btn{border:0;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer}
+  .ai-approval .aia-btn.ok{background:#10b981;color:#fff}
+  .ai-approval .aia-btn.no{background:#fee2e2;color:#b91c1c}
   .chat-composer{flex:0 0 auto;background:#fff;border-top:1px solid #eef0f3;padding:8px 12px calc(8px + env(safe-area-inset-bottom));min-width:0}
   .tool-chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:0 0 6px;min-width:0}
   .tool-chips::-webkit-scrollbar{display:none}
@@ -641,6 +681,7 @@
 
   @media (max-width:400px){
     .chat-head .conn-pill{font-size:9px;padding:2px 5px}
+    .chat-head .share-pill{font-size:8.5px;padding:2px 5px}
     .case-chain .cc-k{flex-basis:64px;width:64px}
   }
 </style>
@@ -656,6 +697,7 @@
   var S = { data:null, state:null, view:'home', room:null, sheet:null, openTable:false,
     tab:'friends', searchOpen:false, search:'', chatFolder:'all', boardOpen:false, _focusSearch:false, noteDraft:'',
     listening:false, rec:null, voiceBase:'', voiceFinal:'', voiceSnap:'', br:null, rsearch:null, _focusRoomSearch:false,
+    shareStatus:{ checked:false, ok:false, at:0, reason:null },
     sel:{stage:'stage1', ids:[], topic:''} };
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -700,12 +742,16 @@
     room.messages = room.messages || [];
     room.msg_seq = (room.msg_seq||0) + 1;
     var m = {
-      id: newId('msg_'), seq: room.msg_seq,
+      id: msg.id || newId('msg_'), seq: room.msg_seq,
       speaker_kind: msg.speaker_kind, agent_id: msg.agent_id || null, badge: msg.badge || null,
       owner_name: msg.owner_name || null, text: String(msg.text||''),
       context_digest: msg.context_digest || null, generator: msg.generator || null,
       created_at: ts || msg.created_at || nowKst()
     };
+    /* 실시간 공유 타임라인 메타 — 있을 때만 보존(sender_type·is_auto·승인 상태·서버 메시지 id 등) */
+    ['sender_type','sender_label','sender_name','is_auto','viewer_side','mine','panc_card_id','needs_approval','approval_label','approval_status','approval_decided_at','approval_decided_by','server_msg_id','server_seq','client_msg_id'].forEach(function(k){
+      if(msg[k] !== undefined) m[k] = msg[k];
+    });
     room.messages.push(m);
     room.updated_at = m.created_at;
     return m;
@@ -772,6 +818,20 @@
   }
 
   function roomSummaryRow(state, room){
+    /* 실시간 공유로 들어온 방(초대 링크 입장) — 로컬 조율 요약 없이 공유 타임라인만 보여 준다. */
+    if(room.is_server){
+      var spcount = Number(room.pending_approval_count || 0);
+      var sauto = !!room.has_auto_ai_log;
+      var srev = spcount ? ('AI 조율 · 승인 대기 ' + spcount + '건') : (sauto ? 'AI 조율 기록 있음 — 확인해 보세요' : '실시간 공유 방');
+      return {
+        room_id: room.room_id, topic: room.topic, status: 'share', status_label: spcount ? ('승인 대기 ' + spcount + '건') : '실시간 공유',
+        pending_count: spcount, conflict_count: 0,
+        participant_ids: (room.participant_ids || []).slice(), preset_id: room.preset_id || null, preset_label: room.preset_label || null,
+        pinned: !!room.pinned, run_seq: room.run_seq || 1,
+        created_at: room.created_at, updated_at: room.updated_at, headline: srev,
+        has_auto_ai_log: sauto, pending_approval_count: spcount, is_server: true
+      };
+    }
     var summary = room.summary || {};
     var aprs = room.approvals.filter(function(a){ return a.run_seq===room.run_seq; });
     var pending_n = aprs.filter(function(a){ return a.status==='pending'; }).length;
@@ -789,7 +849,9 @@
       pending_count: pending_n, conflict_count: conflict_n,
       participant_ids: room.participant_ids.slice(), preset_id: room.preset_id, preset_label: room.preset_label,
       pinned: !!room.pinned, run_seq: room.run_seq,
-      created_at: room.created_at, updated_at: room.updated_at, headline: headline
+      created_at: room.created_at, updated_at: room.updated_at, headline: headline,
+      has_auto_ai_log: !!room.has_auto_ai_log, pending_approval_count: Number(room.pending_approval_count || 0),
+      is_server: false, server_room_id: room.server_room_id || null
     };
   }
 
@@ -798,7 +860,7 @@
       return a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0;
     });
     var items = rows.map(function(r){ return roomSummaryRow(state, r); });
-    var order = {pending:0, hold:1, conflict:2, agreed:3};
+    var order = {pending:0, hold:1, conflict:2, share:2, agreed:3};
     items.sort(function(a,b){
       var oa = order[a.status]===undefined?9:order[a.status];
       var ob = order[b.status]===undefined?9:order[b.status];
@@ -817,9 +879,9 @@
     var room = findRoom(state, roomId);
     if(!room) return null;
     var agents = {}; state.agents.forEach(function(a){ agents[a.internal_agent_id]=a; });
-    var parts = room.participant_ids.map(function(id){ return agents[id]; }).filter(Boolean);
+    var parts = (room.participant_ids || []).map(function(id){ return agents[id]; }).filter(Boolean);
     var summary = jcopy(room.summary || {});
-    var aprs = room.approvals.filter(function(a){ return a.run_seq===room.run_seq; }).sort(function(a,b){ return a.seq-b.seq; });
+    var aprs = (room.approvals || []).filter(function(a){ return a.run_seq===room.run_seq; }).sort(function(a,b){ return a.seq-b.seq; });
     var aprList = aprs.map(function(a){
       var ag = agents[a.owner_agent_id] || {};
       return {
@@ -832,18 +894,63 @@
     summary.approvals = aprList;
     summary.credit_preview = E.creditPreview(summary.compare || [], aprList);
     var conflict_n = (summary.conflicts||[]).length;
-    var stt = roomStateFromApprovals(aprList);
-    if(stt===null) stt = conflict_n ? 'conflict' : 'agreed';
-    var pending_n = aprList.filter(function(a){ return a.status==='pending'; }).length;
-    var label = stt==='pending' ? ('승인 대기 '+pending_n+'건') : stt==='hold' ? '보류(반려)' : stt==='conflict' ? ('미결 '+conflict_n+'건') : '합의 완료';
-    summary.verdict = stt; summary.verdict_label = label;
-    if(summary.headline_core) summary.headline = summary.headline_core + ' — ' + label;
+    var stt, label, pending_n;
+    if(room.is_server){
+      /* 초대 링크로 들어온 실시간 공유 방 — 로컬 조율 요약 없이 공유 타임라인 중심 */
+      pending_n = Number(room.pending_approval_count || 0);
+      conflict_n = 0;
+      stt = 'share';
+      label = pending_n ? ('승인 대기 ' + pending_n + '건') : '실시간 공유';
+      summary.verdict = stt; summary.verdict_label = label;
+      summary.headline = room.has_auto_ai_log ? (pending_n ? ('AI 조율 기록 · 승인 대기 ' + pending_n + '건') : 'AI 조율 기록 · 새 메시지 확인') : '실시간 공유 방';
+      summary.items = summary.items || []; summary.compare = summary.compare || []; summary.conflicts = [];
+    } else {
+      stt = roomStateFromApprovals(aprList);
+      if(stt===null) stt = conflict_n ? 'conflict' : 'agreed';
+      pending_n = aprList.filter(function(a){ return a.status==='pending'; }).length;
+      label = stt==='pending' ? ('승인 대기 '+pending_n+'건') : stt==='hold' ? '보류(반려)' : stt==='conflict' ? ('미결 '+conflict_n+'건') : '합의 완료';
+      summary.verdict = stt; summary.verdict_label = label;
+      if(summary.headline_core) summary.headline = summary.headline_core + ' — ' + label;
+    }
     (summary.compare||[]).forEach(function(row){
       var ag = agents[row.agent_id] || {};
       row.badge = badgeFor(ag);
       row.owner_title = ag.owner_title;
       row.group = ag.group;
       row.d_code = ag.d_code;
+    });
+    /* 참여자 — 로컬 에이전트 + 서버 참여자(초대 링크로 들어온 사람·나) + 참여 AI 병합 */
+    var selfLocal = parts.some(function(a){ return a.is_self; });
+    var participants = parts.map(function(a){
+      return {
+        internal_agent_id: a.internal_agent_id, owner_name: a.owner_name, owner_title: a.owner_title,
+        organization: a.organization, card_text: a.card_text, is_self: !!a.is_self, badge: badgeFor(a),
+        card_verified: !!a.card_verified, binding_status: a.binding_status,
+        panc_card_id: a.panc_card_id, panc_card_url: a.panc_card_url,
+        criteria: a.criteria, criteria_hash: a.criteria_hash, d_code: a.d_code, group: a.group
+      };
+    });
+    (room.server_participants || []).forEach(function(p){
+      if(!p || p.status === 'left') return;
+      var isMe = !!(room.my_participant_id && p.participant_id === room.my_participant_id);
+      if(isMe && selfLocal) return;
+      if(participants.some(function(x){ return x.owner_name === p.display_name; })) return;
+      participants.push({
+        internal_agent_id: 'sp_' + p.participant_id, owner_name: p.display_name,
+        owner_title: isMe ? '나' : (p.role === 'host' ? '방장' : '참여자'), organization: '',
+        card_text: '', is_self: isMe, badge: isMe ? '사람' : (p.role === 'host' ? '방장' : '참여자'),
+        card_verified: false, binding_status: null, panc_card_id: null, panc_card_url: null,
+        criteria: null, criteria_hash: null, d_code: null, group: 'share'
+      });
+    });
+    (room.ai_participants || []).forEach(function(a, ix){
+      if(!a) return;
+      participants.push({
+        internal_agent_id: a.agent_id || ('sai_' + ix), owner_name: a.name || 'AI', owner_title: a.role || '마이도도',
+        organization: '', card_text: '', is_self: false, badge: a.role || '마이도도',
+        card_verified: false, binding_status: null, panc_card_id: a.panc_card_id || null, panc_card_url: null,
+        criteria: null, criteria_hash: null, d_code: null, group: 'share-ai'
+      });
     });
     var msgs = (room.messages||[]).slice().sort(function(a,b){ return a.seq-b.seq; });
     return {
@@ -853,26 +960,38 @@
       pending_count: pending_n, conflict_count: conflict_n, run_seq: room.run_seq,
       preset_id: room.preset_id, preset_label: room.preset_label, pinned: !!room.pinned,
       created_by: room.created_by, created_at: room.created_at, updated_at: room.updated_at,
-      participant_ids: room.participant_ids.slice(),
-      participants: parts.map(function(a){
-        return {
-          internal_agent_id: a.internal_agent_id, owner_name: a.owner_name, owner_title: a.owner_title,
-          organization: a.organization, card_text: a.card_text, is_self: !!a.is_self, badge: badgeFor(a),
-          card_verified: !!a.card_verified, binding_status: a.binding_status,
-          panc_card_id: a.panc_card_id, panc_card_url: a.panc_card_url,
-          criteria: a.criteria, criteria_hash: a.criteria_hash, d_code: a.d_code, group: a.group
-        };
-      }),
+      participant_ids: (room.participant_ids || []).slice(),
+      participants: participants,
+      ai_participants: room.ai_participants || [],
+      is_server: !!room.is_server,
+      server_room_id: room.server_room_id || null,
+      invite_code: room.invite_code || null,
+      share_role: room.share_role || null,
+      share_name: room.share_name || null,
+      has_auto_ai_log: !!room.has_auto_ai_log,
+      pending_approval_count: Number(room.pending_approval_count || 0),
       messages: msgs.map(function(m){
+        var st = m.sender_type || null;
+        var bdg = m.badge;
+        if(st){ bdg = st === 'human' ? '사람' : (m.viewer_side === 'mine' ? '마이도도' : '상대 마이도도'); }
+        else if(m.speaker_kind === 'agent'){ bdg = badgeFor(agents[m.agent_id] || {}); }
         return {
           id: m.id, seq: m.seq, speaker_kind: m.speaker_kind, agent_id: m.agent_id,
-          badge: m.speaker_kind==='agent' ? badgeFor(agents[m.agent_id] || {}) : m.badge,
+          badge: bdg,
           owner_name: m.owner_name, text: m.text, context_digest: m.context_digest,
-          generator: m.generator, ts: m.created_at
+          generator: m.generator, ts: m.created_at,
+          sender_type: st, sender_label: m.sender_label || null, sender_name: m.sender_name || null,
+          is_auto: !!m.is_auto, viewer_side: m.viewer_side || null,
+          mine: (m.mine === undefined ? null : m.mine),
+          panc_card_id: m.panc_card_id || null,
+          needs_approval: !!m.needs_approval, approval_label: m.approval_label || null,
+          approval_status: m.approval_status || 'none',
+          approval_decided_at: m.approval_decided_at || null, approval_decided_by: m.approval_decided_by || null,
+          server_msg_id: m.server_msg_id || null, server_seq: m.server_seq || null
         };
       }),
       summary: summary,
-      notes: room.notes.map(function(n){ return {id:n.id, text:n.text, created_by:n.created_by, created_at:n.created_at}; })
+      notes: (room.notes||[]).map(function(n){ return {id:n.id, text:n.text, created_by:n.created_by, created_at:n.created_at}; })
     };
   }
 
@@ -1079,6 +1198,7 @@
   function agentById(id){ var a = (S.data.agents||[]).filter(function(x){return x.internal_agent_id===id;}); return a[0]||null; }
   function stageById(id){ var s=(S.data.stages||[]).filter(function(x){return x.id===id;}); return s[0]||null; }
   function statusChip(r){
+    if(r.status==='share') return '<span class="chip agreed">'+esc(r.pending_count ? ('승인 '+r.pending_count) : '공유')+'</span>';
     var cls = r.status==='pending'?'pending': r.status==='agreed'?'agreed': r.status==='conflict'?'conflict':'hold';
     var label;
     if(r.status==='pending') label='승인'+(r.pending_count?' '+r.pending_count:'');
@@ -1088,8 +1208,8 @@
     return '<span class="chip '+cls+'">'+esc(label)+'</span>';
   }
   function badgeHtml(badge){
-    var c = (badge==='내 내부 AI'||badge==='내 AI') ? 'self' : badge==='사람' ? 'human' : badge==='시스템' ? 'sysb' : 'other';
-    var label = badge==='내 내부 AI' ? '내 AI' : badge==='상대 내부 AI' ? '상대 AI' : badge;
+    var c = (badge==='내 내부 AI'||badge==='내 AI'||badge==='마이도도'||badge==='내 마이도도') ? 'self myai' : badge==='상대 마이도도' ? 'other peerai' : badge==='사람' ? 'human' : badge==='시스템' ? 'sysb' : 'other';
+    var label = badge==='내 내부 AI' ? '내 AI' : badge==='상대 내부 AI' ? '상대 AI' : badge==='내 마이도도' ? '마이도도' : badge;
     return '<span class="badge '+c+'">'+esc(label)+'</span>';
   }
   function creditNote(m){
@@ -1154,6 +1274,298 @@
   function agentInviteCode(agentId){ return inviteCodeFrom('me:'+agentId); }
   function normCode(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6); }
 
+  /* ================= 도도톡: 실시간 다자 공유 (api.aidodo.kr /v1/dodotalk) =================
+     · 방장이 방을 서버에 만들고(POST /rooms) 6자리 입장코드·초대 링크(?join=XXXXXX)를 보낸다.
+     · 상대는 링크를 열거나 홈의 [코드로 입장]에서 이름만 입력하면 POST /rooms/join 으로 같은 방에 들어온다.
+     · 열린 방은 3.5초 폴링(GET /rooms/:id?after=)으로 상대 메시지를 실시간 표시.
+     · sender_type: human / my_ai(마이도도) / peer_ai(상대 마이도도) · is_auto · 승인 대기(pending_approval_count).
+     · 서버 연결 성공 = '실시간 공유' 배지, 실패 = '오프라인 시연' 폴백(정직하게 표시). */
+  var SHARE_API = (typeof window !== 'undefined' && window.__DODOTALK_SHARE_API__) || 'https://api.aidodo.kr/v1/dodotalk';
+  var SHARE_AI_LABELS = { my_ai:'마이도도', peer_ai:'상대 마이도도' };
+  var shareCreating = {};
+  var sharePoll = { timer:null, roomId:null };
+
+  function shareIsLinked(room){ return !!(room && room.server_room_id && room.share_token); }
+  function shareCodeOf(room){ if(!room) return ''; return room.invite_code || roomInviteCode(room.room_id); }
+  function shareSetStatus(ok, reason){
+    S.shareStatus = { checked:true, ok:!!ok, at:Date.now(), reason: reason || null };
+    try{ updateSharePill(); }catch(e){}
+  }
+  function shareFetch(path, opts){
+    opts = opts || {};
+    var o = { method: opts.method || 'GET', headers: { 'Accept': 'application/json' } };
+    if(opts.token) o.headers['X-Dodotalk-Token'] = opts.token;
+    if(opts.tokens && opts.tokens.length) o.headers['X-Dodotalk-Tokens'] = opts.tokens.join(',');
+    if(opts.body){ o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opts.body); }
+    var to = null, ctl = null;
+    try{
+      ctl = new AbortController(); o.signal = ctl.signal;
+      to = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, opts.timeout || 15000);
+    }catch(e){}
+    return fetch(SHARE_API + path, o).then(function(res){
+      if(to) clearTimeout(to);
+      return res.json().catch(function(){ return null; }).then(function(j){ return { status: res.status, ok: res.ok, json: j }; });
+    }, function(err){
+      if(to) clearTimeout(to);
+      return { status: 0, ok: false, json: null, network: true, error: (err && err.name === 'AbortError') ? 'timeout' : 'network' };
+    });
+  }
+  function shareProbe(){
+    return shareFetch('/health', { timeout: 8000 }).then(function(r){
+      if(r.ok && r.json && r.json.ok) shareSetStatus(true, null);
+      else shareSetStatus(false, r.network ? (r.error || 'network') : ((r.json && r.json.error) || ('http_' + r.status)));
+      if(S.sheet && (S.sheet.kind==='settings' || S.sheet.kind==='participants' || S.sheet.kind==='invite')){ try{ drawSheetOnly(); }catch(e){} }
+      return !!(r.ok && r.json && r.json.ok);
+    });
+  }
+  function kstFromIso(iso){
+    var t = Date.parse(String(iso || ''));
+    if(!isFinite(t)) return nowKst();
+    var d = new Date(t + 9*3600*1000);
+    return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate())+' '+pad2(d.getUTCHours())+':'+pad2(d.getUTCMinutes());
+  }
+  function updateSharePill(){
+    var el = document.getElementById('sharePill'); if(!el || !S.room) return;
+    var live = !!(S.shareStatus && S.shareStatus.ok);
+    el.className = 'share-pill ' + (live ? 'live' : 'offline');
+    el.textContent = live ? '실시간 공유' : '오프라인 시연';
+    el.title = live ? '서버 방과 실시간 공유 중입니다 — 상대 메시지를 3~4초마다 받습니다.' : ('서버 연결 안 됨 — ' + ((S.shareStatus && S.shareStatus.reason) || '연결 확인 중'));
+  }
+  function findRoomByServerId(serverRoomId){
+    var hit = null;
+    (S.state.rooms || []).forEach(function(r){ if(r && r.server_room_id === serverRoomId) hit = r; });
+    return hit;
+  }
+  function ensureServerRoom(roomId){
+    var rm = findRoom(S.state, roomId);
+    if(!rm) return Promise.resolve(null);
+    if(shareIsLinked(rm)) return Promise.resolve(rm);
+    if(shareCreating[roomId]) return shareCreating[roomId];
+    var detail = buildRoomDetail(S.state, roomId) || {};
+    var aiParts = (detail.participants || []).filter(function(p){ return !p.is_self && p.group !== 'share' && p.group !== 'share-ai'; }).map(function(p){
+      return { agent_id: p.internal_agent_id, name: p.owner_name, panc_card_id: p.panc_card_id || null, role: p.owner_title || p.badge || '' };
+    });
+    var body = {
+      title: String(detail.topic || rm.topic || '도도톡 방').slice(0, 120),
+      case_id: rm.case_id || detail.case_id || null,
+      host_name: rm.share_name || E.SELF_OWNER,
+      ai_participants: aiParts
+    };
+    var p = shareFetch('/rooms', { method:'POST', body: body }).then(function(r){
+      shareCreating[roomId] = null;
+      if(r.ok && r.json && r.json.ok){
+        rm.server_room_id = r.json.room.room_id;
+        rm.invite_code = r.json.invite_code || r.json.room.invite_code || rm.invite_code;
+        rm.share_token = r.json.token;
+        rm.my_participant_id = r.json.participant.participant_id;
+        rm.share_role = 'host';
+        rm.share_name = r.json.participant.display_name;
+        rm.last_server_seq = rm.last_server_seq || 0;
+        rm.server_participants = r.json.room.participants || rm.server_participants || [];
+        rm.ai_participants = r.json.room.ai_participants || aiParts;
+        rm.has_auto_ai_log = !!r.json.room.has_auto_ai_log;
+        rm.pending_approval_count = r.json.room.pending_approval_count || 0;
+        shareSetStatus(true, null);
+        saveStore(); refreshAfterChange();
+        try{
+          if(S.view==='room' && S.room && S.room.room_id===roomId){
+            S.room = buildRoomDetail(S.state, roomId);
+            renderRoom();
+            startSharePoll(roomId);
+          }
+        }catch(e){}
+        return rm;
+      }
+      shareSetStatus(false, r.network ? (r.error || 'network') : ((r.json && r.json.error) || ('http_' + r.status)));
+      return null;
+    });
+    shareCreating[roomId] = p;
+    return p;
+  }
+  function sharePostMessage(room, payload, localMsg){
+    if(!shareIsLinked(room)) return Promise.resolve(null);
+    return shareFetch('/rooms/' + encodeURIComponent(room.server_room_id) + '/messages', { method:'POST', token: room.share_token, body: payload }).then(function(r){
+      if(r.ok && r.json && r.json.ok){
+        shareSetStatus(true, null);
+        if(r.json.room){
+          room.has_auto_ai_log = !!r.json.room.has_auto_ai_log;
+          room.pending_approval_count = r.json.room.pending_approval_count || 0;
+        }
+        var sm = r.json.message || null;
+        if(sm && localMsg){ localMsg.server_msg_id = sm.id; localMsg.server_seq = sm.seq; }
+        saveStore();
+        return sm;
+      }
+      shareSetStatus(false, r.network ? (r.error || 'network') : ((r.json && r.json.error) || ('http_' + r.status)));
+      return null;
+    });
+  }
+  function shareAfterLocalAi(rm, m, responder){
+    if(!rm || !m || !shareIsLinked(rm)) return;
+    sharePostMessage(rm, {
+      sender_type: 'peer_ai',
+      sender_name: (responder && responder.owner_name) || m.owner_name || '상대',
+      sender_label: SHARE_AI_LABELS.peer_ai, is_auto: true, text: m.text,
+      agent_id: (responder && responder.internal_agent_id) || m.agent_id || null,
+      panc_card_id: (responder && responder.panc_card_id) || null,
+      client_msg_id: m.id
+    }, m).then(function(sm){
+      if(sm){ try{ refreshAfterChange(); if(S.sheet) drawSheetOnly(); }catch(e){} }
+    });
+  }
+  function shareMapServerMessage(sm){
+    var st = sm.sender_type || 'human';
+    var mineLabel = sm.viewer_side === 'mine' ? SHARE_AI_LABELS.my_ai : SHARE_AI_LABELS.peer_ai;
+    return {
+      id: sm.id,
+      speaker_kind: st === 'human' ? 'human' : 'agent',
+      sender_type: st,
+      sender_label: sm.sender_label || (st === 'human' ? (sm.sender_name || '') : mineLabel),
+      sender_name: sm.sender_name || null,
+      is_auto: !!sm.is_auto,
+      viewer_side: sm.viewer_side || null,
+      mine: st === 'human' ? !!sm.mine : null,
+      agent_id: sm.agent_id || null,
+      panc_card_id: sm.panc_card_id || null,
+      badge: st === 'human' ? '사람' : mineLabel,
+      owner_name: sm.sender_name || (st === 'human' ? (sm.sender_label || '참여자') : mineLabel),
+      text: String(sm.text || ''),
+      needs_approval: !!sm.needs_approval,
+      approval_label: sm.approval_label || null,
+      approval_status: sm.approval_status || 'none',
+      approval_decided_at: sm.approval_decided_at || null,
+      approval_decided_by: sm.approval_decided_by || null,
+      server_msg_id: sm.id, server_seq: sm.seq, client_msg_id: sm.client_msg_id || null,
+      generator: st === 'human' ? null : 'share',
+      created_at: kstFromIso(sm.created_at)
+    };
+  }
+  function applySharePoll(roomId, json){
+    var rm = findRoom(S.state, roomId); if(!rm || !json || !json.ok) return;
+    var sroom = json.room || {};
+    rm.server_participants = json.participants || [];
+    if(json.ai_participants) rm.ai_participants = json.ai_participants;
+    rm.has_auto_ai_log = !!sroom.has_auto_ai_log;
+    rm.pending_approval_count = sroom.pending_approval_count || 0;
+    if(rm.is_server && sroom.title && !rm.topic) rm.topic = sroom.title;
+    var added = [];
+    (json.messages || []).forEach(function(sm){
+      var existing = null;
+      var list = rm.messages || [];
+      for(var i=0;i<list.length;i++){
+        var mm = list[i];
+        if(mm && (mm.server_msg_id === sm.id || mm.id === sm.id || (sm.client_msg_id && mm.id === sm.client_msg_id))){ existing = mm; break; }
+      }
+      if(existing){
+        if(!existing.server_msg_id){ existing.server_msg_id = sm.id; existing.server_seq = sm.seq; }
+        return;
+      }
+      var local = shareMapServerMessage(sm);
+      added.push(pushMsg(rm, local, local.created_at));
+    });
+    (json.approvals || []).forEach(function(ap){
+      (rm.messages || []).forEach(function(mm){
+        if(mm && (mm.server_msg_id === ap.id || mm.id === ap.id)){
+          mm.approval_status = ap.approval_status || 'none';
+          mm.approval_decided_at = ap.approval_decided_at || null;
+          mm.approval_decided_by = ap.approval_decided_by || null;
+        }
+      });
+    });
+    rm.last_server_seq = Math.max(Number(rm.last_server_seq || 0), Number(json.cursor || 0));
+    saveStore();
+    var approvalChanged = (json.approvals || []).length > 0;
+    if(S.view === 'room' && S.room && S.room.room_id === roomId){
+      if(added.length){
+        S.room = buildRoomDetail(S.state, roomId);
+        var okAll = true;
+        added.forEach(function(am){
+          var dm = null; (S.room.messages || []).forEach(function(x){ if(x.id === am.id) dm = x; });
+          try{ if(!dm || !appendBubbleDom(dm)) okAll = false; }catch(e){ okAll = false; }
+        });
+        if(!okAll){ S.scrollBottom = true; S.room = buildRoomDetail(S.state, roomId); renderRoom(); }
+        else { try{ updateSharePill(); }catch(e){} scrollTimelineToBottom(); }
+      } else if(approvalChanged){
+        S.room = buildRoomDetail(S.state, roomId); renderRoom();
+      }
+    } else if(S.view === 'home'){
+      try{ refreshAfterChange(); renderHome(); }catch(e){}
+    }
+  }
+  function pollShareRoom(roomId){
+    var rm = findRoom(S.state, roomId);
+    if(!rm || !shareIsLinked(rm)) return Promise.resolve(false);
+    var after = Number(rm.last_server_seq || 0);
+    return shareFetch('/rooms/' + encodeURIComponent(rm.server_room_id) + '?after=' + after + '&limit=200', { token: rm.share_token, timeout: 12000 }).then(function(r){
+      if(r.ok && r.json && r.json.ok){
+        shareSetStatus(true, null);
+        applySharePoll(roomId, r.json);
+        if(r.json.has_more) return pollShareRoom(roomId);
+        return true;
+      }
+      shareSetStatus(false, r.network ? (r.error || 'network') : ((r.json && r.json.error) || ('http_' + r.status)));
+      if(S.sheet && (S.sheet.kind==='participants' || S.sheet.kind==='invite' || S.sheet.kind==='settings')){ try{ drawSheetOnly(); }catch(e){} }
+      return false;
+    });
+  }
+  function stopSharePoll(){
+    if(sharePoll.timer){ clearTimeout(sharePoll.timer); sharePoll.timer = null; }
+    sharePoll.roomId = null;
+  }
+  function startSharePoll(roomId){
+    stopSharePoll();
+    var rm = findRoom(S.state, roomId);
+    if(!rm || !shareIsLinked(rm)) return;
+    sharePoll.roomId = roomId;
+    var loop = function(){
+      if(!S.room || S.room.room_id !== roomId || S.view !== 'room'){ stopSharePoll(); return; }
+      var cur = findRoom(S.state, roomId);
+      if(!cur || !shareIsLinked(cur)){ stopSharePoll(); return; }
+      pollShareRoom(roomId).then(function(){
+        if(S.room && S.room.room_id === roomId && S.view === 'room' && sharePoll.roomId === roomId){
+          sharePoll.timer = setTimeout(loop, 3500);
+        }
+      });
+    };
+    sharePoll.timer = setTimeout(loop, 350);
+  }
+  function applyServerJoin(res){
+    var sroom = res.room || {};
+    var localId = 'srv_' + sroom.room_id;
+    var existing = findRoom(S.state, localId) || findRoomByServerId(sroom.room_id);
+    var ts = kstFromIso(sroom.created_at || new Date().toISOString());
+    if(!existing){
+      existing = {
+        room_id: localId, case_id: sroom.case_id || makeCaseId(localId), topic: sroom.title || '도도톡 방', kind: null,
+        participant_ids: [], preset_id: null, preset_label: null, status: 'share', run_seq: 1, criteria_snapshot: {},
+        pinned: 0, created_by: sroom.host_name || '', created_at: ts, updated_at: ts,
+        summary: null, messages: [], approvals: [], notes: [], msg_seq: 0, is_server: true
+      };
+      S.state.rooms.push(existing);
+    }
+    existing.server_room_id = sroom.room_id;
+    existing.invite_code = res.invite_code || sroom.invite_code || existing.invite_code;
+    existing.share_token = res.token || existing.share_token;
+    existing.my_participant_id = res.participant.participant_id;
+    existing.share_role = res.participant.role;
+    existing.share_name = res.participant.display_name;
+    existing.server_participants = res.participants || existing.server_participants || [];
+    existing.ai_participants = sroom.ai_participants || existing.ai_participants || [];
+    existing.has_auto_ai_log = !!sroom.has_auto_ai_log;
+    existing.pending_approval_count = sroom.pending_approval_count || 0;
+    existing.case_id = existing.case_id || sroom.case_id || makeCaseId(existing.room_id);
+    saveStore(); refreshAfterChange();
+    return existing.room_id;
+  }
+  function doServerJoin(code, name){
+    return shareFetch('/rooms/join', { method:'POST', body:{ code: code, display_name: name } }).then(function(r){
+      if(r.ok && r.json && r.json.ok){ shareSetStatus(true, null); return { ok:true, json:r.json }; }
+      var err = r.network ? (r.error || 'network') : ((r.json && r.json.error) || ('http_' + r.status));
+      shareSetStatus(r.status > 0, err);
+      return { ok:false, status:r.status, error:err, network:!!r.network };
+    });
+  }
+
   /* ---------------- 도도톡 v5: 로컬 설정(폴더·정렬·알림·음소거) ---------------- */
   var PREFS_KEY = 'aidodo_dodotalk_prefs_v1';
   var prefsStore = null;
@@ -1213,7 +1625,7 @@
     var p = location.pathname || '/';
     if(/index\.html$/i.test(p)) p = p.replace(/index\.html$/i,'');
     if(!/\/$/.test(p)) p += '/';
-    return location.origin + p + '?invite=' + encodeURIComponent(code);
+    return location.origin + p + '?join=' + encodeURIComponent(code);
   }
   function fallbackCopy(text){
     try{
@@ -1395,6 +1807,12 @@
         + '<span class="ftag">내 프로필</span></button>';
     }
     h += '</div>';
+    /* 코드로 입장 — 6자리 입장코드(또는 초대 링크)로 상대 방에 합류 */
+    h += '<div class="fsec" data-sec="join">'
+      + '<button class="friend-row" data-action="open-join-sheet" data-search="코드로 입장 초대코드 참여 join">'
+      + '<span class="avatar av-c3">🔑</span>'
+      + '<span class="fmain"><b>코드로 입장</b><small>6자리 입장코드·초대 링크로 같은 방에 참여</small></span>'
+      + '<span class="ftag">참여</span></button></div>';
     /* 즐겨찾기 / 바로 부르기 */
     h += '<div class="fsec" data-sec="fav"><div class="sec-label">즐겨찾기 <span class="cnt">'+FAVORITES.length+'</span></div>';
     FAVORITES.forEach(function(f){
@@ -1471,9 +1889,12 @@
         var muted = isMuted(r.room_id);
         var isBoard = roomHasGroup(r,'boardroom') ? '1' : '0';
         var isFriends = roomHasGroup(r,'seed') ? '1' : '0';
+        var aiBadge = '';
+        if(r.pending_approval_count) aiBadge = '<span class="auto-ai-badge wait">승인 대기 '+r.pending_approval_count+'</span>';
+        else if(r.has_auto_ai_log) aiBadge = '<span class="auto-ai-badge">AI 조율</span>';
         h += '<button class="room-item'+(r.status==='pending'?' pending':'')+'" data-action="open-room" data-id="'+esc(r.room_id)+'" data-search="'+esc(roomSearchHay(r))+'" data-unread="'+(un>0?'1':'0')+'" data-board="'+isBoard+'" data-friends="'+isFriends+'">'
           + roomAvatar(r)
-          + '<div class="room-main"><span class="topic">'+esc(roomDisplayName(r))+'</span>'
+          + '<div class="room-main"><span class="topic">'+esc(roomDisplayName(r))+aiBadge+'</span>'
           + '<span class="headline">'+esc(roomPreview(r))+'</span></div>'
           + '<span class="rt">'+((un && !muted)?'<span class="unread">'+un+'</span>':'')+(muted?'<span class="muted-ico" title="알림 꺼짐">🔕</span>':'')+(tm?'<span class="room-time">'+esc(tm)+'</span>':'')+statusChip(r)+'</span>'
           + '</button>';
@@ -1483,6 +1904,47 @@
     }
     h += '<button class="chats-foot" data-action="open-sheet" data-kind="notice">도도톡 (DODO Talk) · 시연용 · 크레딧 무료 · 정본 AIDODO DB</button>';
     h += '</div>';
+    return h;
+  }
+  /* ---------------- 판크(PANC) 탭 — 내 공개 명함 + 연결된 마이도도 명함 ---------------- */
+  function pancTabHtml(){
+    var me = agentById(E.SELF_AGENT_ID);
+    var favIds = FAVORITES.map(function(f){ return f.id; });
+    var all = (S.data.agents || []).filter(function(a){ return a && !a.is_self && a.panc_card_id; });
+    var favs = [], rest = [];
+    all.forEach(function(a){ if(favIds.indexOf(a.internal_agent_id) >= 0) favs.push(a); else rest.push(a); });
+    var ordered = favs.concat(rest);
+    var h = '';
+    h += '<div class="home-body"><div class="panc-wrap" id="pancList">';
+    if(me){
+      var meUrl = me.panc_card_url || ('https://panc.krsys.net/c/' + encodeURIComponent(me.panc_card_id || ''));
+      h += '<div class="panc-sec-title">내 공개 판크 명함</div>';
+      h += '<div class="panc-card me" data-panc="me">'
+        + avatarHtml(me.owner_name, avatarColor(me.internal_agent_id)+' me', me.internal_agent_id)
+        + '<a class="pc-main" href="'+esc(meUrl)+'" target="_blank" rel="noopener"><b>'+esc(me.owner_name)+'</b>'
+        + '<small>'+esc([me.owner_title, me.organization].filter(Boolean).join(' · '))+'</small>'
+        + '<span class="pc-tags"><span class="pc-tag pub">공개 명함</span><span class="pc-tag">마이도도 '+esc(me.owner_name)+'</span></span></a>'
+        + '<div class="panc-actions">'
+        + '<a class="panc-btn open" href="'+esc(meUrl)+'" target="_blank" rel="noopener" data-panc-open="me">명함 열기 ↗</a>'
+        + '<button class="panc-btn muted" data-action="open-profile" data-id="'+esc(me.internal_agent_id)+'">프로필</button>'
+        + '</div></div>';
+    }
+    h += '<div class="panc-sec-title">연결된 마이도도 명함 <span style="color:#94a3b8;font-weight:700">'+ordered.length+'장</span></div>';
+    ordered.forEach(function(a){
+      var url = a.panc_card_url || ('https://panc.krsys.net/c/' + encodeURIComponent(a.panc_card_id));
+      var isFavCard = favIds.indexOf(a.internal_agent_id) >= 0;
+      h += '<div class="panc-row" data-panc-row="'+esc(a.internal_agent_id)+'">'
+        + avatarHtml(a.owner_name, avatarColor(a.internal_agent_id), a.internal_agent_id)
+        + '<a class="pc-main" href="'+esc(url)+'" target="_blank" rel="noopener" data-panc-open="'+esc(a.internal_agent_id)+'"><b>'+esc(a.owner_name)+'</b>'
+        + '<small>'+esc(a.owner_title || a.role_summary || '마이도도')+'</small>'
+        + '<span class="pc-tags"><span class="pc-tag pub">PANC</span>'+(isFavCard?'<span class="pc-tag">핵심</span>':'')+(a.d_code?'<span class="pc-tag">'+esc(a.d_code)+'</span>':'')+'</span></a>'
+        + '<div class="panc-actions">'
+        + '<a class="panc-btn open" href="'+esc(url)+'" target="_blank" rel="noopener">명함 ↗</a>'
+        + '<button class="panc-btn talk" data-action="open-friend" data-id="'+esc(a.internal_agent_id)+'">1:1 톡</button>'
+        + '</div></div>';
+    });
+    h += '<div class="panc-notice">판크는 공개 명함 창구 · 기밀·단가·승인 기록은 AIDODO(마이도도)에만 보관</div>';
+    h += '</div></div>';
     return h;
   }
   function otherOfRoom(r){
@@ -1545,31 +2007,36 @@
     var app = document.getElementById('app');
     app.classList.remove('room-mode'); app.classList.add('home-mode');
     document.body.classList.remove('sheet-open');
-    if(S.tab !== 'chats') S.tab = 'friends';
+    if(S.tab !== 'chats' && S.tab !== 'panc') S.tab = 'friends';
     var isFriends = S.tab === 'friends';
+    var isChats = S.tab === 'chats';
+    var isPanc = S.tab === 'panc';
     var html = '';
-    html += '<div class="topbar home-top"><div class="brand"><span class="bt">도도톡</span><span class="bsub">'+(isFriends?'친구':'채팅')+'</span></div><span class="sp"></span>';
-    html += '<button class="iconbtn'+(S.searchOpen?' on':'')+'" data-action="toggle-search" aria-label="검색" title="검색">🔍</button>';
-    if(isFriends){
-      html += '<button class="iconbtn plus-ic" data-action="open-invite-sheet" aria-label="친구 추가·초대" title="친구 추가·초대">👤<span class="pl">+</span></button>';
-    } else {
-      html += '<button class="iconbtn plus-ic" data-action="open-group-sheet" aria-label="새 채팅" title="새 채팅">💬<span class="pl">+</span></button>';
+    html += '<div class="topbar home-top"><div class="brand"><span class="bt">도도톡</span><span class="bsub">'+(isFriends?'친구':isPanc?'판크':'채팅')+'</span></div><span class="sp"></span>';
+    if(!isPanc){
+      html += '<button class="iconbtn'+(S.searchOpen?' on':'')+'" data-action="toggle-search" aria-label="검색" title="검색">🔍</button>';
+      if(isFriends){
+        html += '<button class="iconbtn plus-ic" data-action="open-invite-sheet" aria-label="친구 추가·초대" title="친구 추가·초대">👤<span class="pl">+</span></button>';
+      } else {
+        html += '<button class="iconbtn plus-ic" data-action="open-group-sheet" aria-label="새 채팅" title="새 채팅">💬<span class="pl">+</span></button>';
+      }
     }
     html += '<button class="iconbtn" data-action="open-settings" aria-label="설정" title="설정">⚙️</button>';
     html += '</div>';
-    html += isFriends ? friendsTabHtml() : chatsTabHtml();
+    html += isFriends ? friendsTabHtml() : (isPanc ? pancTabHtml() : chatsTabHtml());
     html += '<nav class="tabbar" aria-label="홈 탭">'
       + '<button class="tabbtn'+(isFriends?' on':'')+'" data-action="tab" data-tab="friends" aria-current="'+(isFriends?'page':'false')+'"><span class="ti">👤</span><span>친구</span></button>'
-      + '<button class="tabbtn'+(!isFriends?' on':'')+'" data-action="tab" data-tab="chats" aria-current="'+(!isFriends?'page':'false')+'"><span class="ti">💬</span><span>채팅</span></button>'
+      + '<button class="tabbtn'+(isChats?' on':'')+'" data-action="tab" data-tab="chats" aria-current="'+(isChats?'page':'false')+'"><span class="ti">💬</span><span>채팅</span></button>'
+      + '<button class="tabbtn'+(isPanc?' on':'')+'" data-action="tab" data-tab="panc" aria-current="'+(isPanc?'page':'false')+'"><span class="ti">📇</span><span>판크</span></button>'
       + '</nav>';
     app.innerHTML = html;
     if(S._focusSearch){
-      var el = document.getElementById(isFriends ? 'friendSearch' : 'chatSearch');
+      var el = document.getElementById(isFriends ? 'friendSearch' : (isChats ? 'chatSearch' : ''));
       if(el){ el.focus(); var v = el.value; el.value = ''; el.value = v; }
       S._focusSearch = false;
     }
     if(isFriends && String(S.search||'').trim()) applyFriendFilter();
-    if(!isFriends && (String(S.search||'').trim() || (S.chatFolder||'all') !== 'all')) applyRoomFilter();
+    if(isChats && (String(S.search||'').trim() || (S.chatFolder||'all') !== 'all')) applyRoomFilter();
   }
 
   /* ---------------- ROOM ---------------- */
@@ -1628,13 +2095,15 @@
     if(msg.generator==='boardroom') return '<span class="gen-tag live">실제 AI 응답</span>';
     if(msg.generator==='boardroom_fb') return '<span class="gen-tag demo">규칙 응답(폴백)</span>';
     if(msg.generator==='local') return '<span class="gen-tag demo">오프라인 시연</span>';
+    if(msg.generator==='share' && msg.is_auto) return '<span class="gen-tag demo">자동 조율</span>';
     return '';
   }
   function bubbleAvatarHtml(msg, isHuman){
-    var aid = isHuman ? E.SELF_AGENT_ID : (msg.agent_id || null);
+    var otherHuman = isHuman && msg.mine === false;
+    var aid = otherHuman ? (msg.agent_id || ('sh_' + String(msg.owner_name || 'guest'))) : (isHuman ? E.SELF_AGENT_ID : (msg.agent_id || null));
     if(!aid) return '';
-    var nm = isHuman ? (msg.owner_name || E.SELF_OWNER) : (msg.owner_name || '');
-    return avatarHtml(nm, avatarColor(aid) + (isHuman ? ' me' : ''), aid);
+    var nm = isHuman ? (msg.owner_name || (otherHuman ? '참여자' : E.SELF_OWNER)) : (msg.owner_name || '');
+    return avatarHtml(nm, avatarColor(aid) + ((isHuman && !otherHuman) ? ' me' : ''), aid);
   }
   function hlText(text, q){
     var raw = String(text||'');
@@ -1650,26 +2119,51 @@
     return out;
   }
   function bubbleHtml(msg, q){
-    if(msg.speaker_kind==='system') return '';
-    var isSelf = (msg.badge==='내 내부 AI'||msg.badge==='내 AI');
-    var isHuman = msg.speaker_kind==='human';
-    var side = isHuman ? 'human right' : (isSelf ? 'right' : 'left');
+    var st = msg.sender_type || null;
+    if(msg.speaker_kind==='system' && !st) return '';
+    var isHuman = st ? st==='human' : msg.speaker_kind==='human';
+    var otherHuman = isHuman && msg.mine === false;
+    var aiMine = false;
+    if(!isHuman){
+      if(st) aiMine = (msg.viewer_side ? msg.viewer_side==='mine' : st==='my_ai');
+      else aiMine = (msg.badge==='내 내부 AI'||msg.badge==='내 AI');
+    }
+    var side;
+    if(isHuman) side = otherHuman ? 'left other-human' : 'human right';
+    else if(st) side = aiMine ? 'right my-ai' : 'left peer-ai';
+    else side = aiMine ? 'right' : 'left';
     var text = cleanBubbleText(msg.text);
     if(!text) return '';
-    var tip = (msg.ts||'') + (msg.context_digest ? ' · 격리 ✓ '+msg.context_digest.slice(0,6) : '');
+    var tip = (msg.ts||'') + (msg.context_digest ? ' · 격리 ✓ '+msg.context_digest.slice(0,6) : '') + (msg.is_auto ? ' · 자동(AI)' : '');
     var av = bubbleAvatarHtml(msg, isHuman);
+    var badge = st ? (aiMine ? '마이도도' : '상대 마이도도') : msg.badge;
     var meta = (msg.owner_name?'<span class="who">'+esc(msg.owner_name)+'</span>':'')
-      + (isHuman ? '' : badgeHtml(msg.badge)) + genTagHtml(msg);
+      + (isHuman ? '' : badgeHtml(badge)) + genTagHtml(msg);
     var ts = String(msg.ts||'').slice(11,16);
     var curSeq = (S.rsearch && S.rsearch.open && S.rsearch.hits && S.rsearch.hits.length) ? S.rsearch.hits[S.rsearch.cur] : null;
     var cur = (curSeq !== null && Number(curSeq) === Number(msg.seq)) ? ' hit-cur' : '';
+    var apr = '';
+    if(msg.needs_approval){
+      var lk = msg.approval_label ? (' · ' + esc(msg.approval_label)) : '';
+      if(msg.approval_status === 'pending'){
+        apr = '<div class="ai-approval"><span>승인 대기'+lk+'</span>'
+          + '<button class="aia-btn ok" data-action="share-approval" data-d="approved" data-id="'+esc(msg.server_msg_id||msg.id)+'">승인</button>'
+          + '<button class="aia-btn no" data-action="share-approval" data-d="rejected" data-id="'+esc(msg.server_msg_id||msg.id)+'">반려</button></div>';
+      } else if(msg.approval_status === 'approved'){
+        apr = '<div class="ai-approval done">✓ 승인됨'+(msg.approval_decided_by?' · '+esc(msg.approval_decided_by):'')+'</div>';
+      } else if(msg.approval_status === 'rejected'){
+        apr = '<div class="ai-approval rej">✕ 반려됨'+(msg.approval_decided_by?' · '+esc(msg.approval_decided_by):'')+'</div>';
+      }
+    }
     var core = '<div class="mcol">'
       + '<div class="meta">'+meta+'</div>'
       + '<div class="bub" title="'+esc(tip)+'">'+hlText(text, q)+'</div>'
       + (ts ? '<div class="mtime">'+esc(ts)+'</div>' : '')
+      + apr
       + '</div>';
+    var rightSide = (isHuman && !otherHuman) || (!isHuman && aiMine);
     if(!av) return '<div class="msg '+side+cur+'" data-seq="'+esc(msg.seq)+'">'+core+'</div>';
-    return '<div class="msg '+side+' hasav'+cur+'" data-seq="'+esc(msg.seq)+'">' + (isHuman ? core + av : av + core) + '</div>';
+    return '<div class="msg '+side+' hasav'+cur+'" data-seq="'+esc(msg.seq)+'">' + (rightSide ? core + av : av + core) + '</div>';
   }
   function connInfo(room){
     var cps = (room.participants||[]).filter(function(p){ return !p.is_self; });
@@ -1804,6 +2298,7 @@
       + '<div class="room-title">'+esc(roomTitle(room))+'</div>'
       + (isMuted(room.room_id) ? '<span class="muted-ico" id="mutedIco" title="알림 꺼짐">🔕</span>' : '')
       + '<span class="conn-pill '+ci.cls+'" id="connPill" title="'+esc(ci.tip)+'">'+esc(ci.label)+'</span>'
+      + (room.server_room_id ? '<span class="share-pill '+((S.shareStatus && S.shareStatus.ok)?'live':'offline')+'" id="sharePill" title="실시간 공유">'+((S.shareStatus && S.shareStatus.ok)?'실시간 공유':'오프라인 시연')+'</span>' : '')
       + '<button class="menu-icon" data-action="open-sheet" data-kind="roommenu" aria-label="방 메뉴" title="방 메뉴">☰'+(pend?'<span class="mdot"></span>':'')+'</button>'
       + '</div>';
     if(S.rsearch && S.rsearch.open){
@@ -1912,6 +2407,7 @@
     if(kind==='settings') return settingsSheet(sh);
     if(kind==='roomsettings') return roomSettingsSheet(sh);
     if(kind==='participants') return participantsSheet(sh);
+    if(kind==='join') return joinSheet(sh);
     if(kind==='backup') return backupSheet(sh);
     if(kind==='roomexit') return roomExitSheet(sh);
     return criteriaSheet(sh);
@@ -1960,9 +2456,9 @@
   /* ---------- 도도톡: 방 설정 시트 ---------- */
   function roomSettingsSheet(sh){
     var room = S.room; if(!room) return '';
-    var code = roomInviteCode(room.room_id);
+    var code = shareCodeOf(room);
     var h = '';
-    h += '<div class="sheet-sub">방 설정은 이 브라우저에만 저장됩니다(시연).</div>';
+    h += '<div class="sheet-sub">'+(room.server_room_id ? '실시간 공유 방 — 방 코드는 서버 초대코드입니다. 방 이름 변경은 이 브라우저에만 저장됩니다.' : '방 설정은 이 브라우저에만 저장됩니다(시연).')+'</div>';
     h += '<div class="set-sec">방 이름(주제)</div>';
     h += '<div class="inv-fields"><input class="inv-input" id="roomNameInput" type="text" maxlength="60" autocomplete="off" value="'+esc(room.topic||'')+'" placeholder="방 이름을 입력하세요" aria-label="방 이름"></div>';
     h += '<button class="inv-btn" data-action="room-name-save">방 이름 저장</button>';
@@ -1985,13 +2481,19 @@
     return sheetShell('🛠️ 방 설정', h);
   }
 
-  /* ---------- 도도톡 v5: 참여자 초대·관리 시트 ---------- */
+  /* ---------- 도도톡 v5: 참여자 초대·관리 시트 (실시간 다자 공유 서버 연동) ---------- */
   function participantsSheet(sh){
     var room = S.room; if(!room) return '';
-    var code = roomInviteCode(room.room_id);
-    var link = inviteLinkFor(code);
+    var linked = !!(room.server_room_id);
+    var st = S.shareStatus || {};
+    var offlineShare = st.checked && !st.ok;
+    var code = (linked || offlineShare) ? shareCodeOf(room) : '------';
+    var link = (linked || offlineShare) ? inviteLinkFor(code) : 'dodotalk.aidodo.kr/?join=… (준비 중)';
     var h = '';
-    h += '<div class="sheet-sub">이 방 참여자와 초대 방법입니다. 초대 링크·입장코드를 공유하면 같은 방으로 들어옵니다.</div>';
+    h += '<div class="sheet-sub">이 방 참여자와 초대 방법입니다. 초대 링크·입장코드를 공유하면 상대가 자기 폰에서 같은 방으로 들어옵니다.</div>';
+    if(linked && st.ok) h += '<div class="inv-ok">● 실시간 공유 중 — 서버 방과 연결됐습니다. 상대 메시지는 3~4초마다 받습니다.</div>';
+    else if(linked && st.checked) h += '<div class="inv-err">오프라인 시연 — 서버 연결 실패(' + esc(st.reason||'network') + '). 이 브라우저 안 시연 코드로만 동작합니다.<br><button class="inv-btn soft" style="margin-top:6px" data-action="share-retry">다시 연결</button></div>';
+    else if(!linked) h += '<div class="inv-note">서버 방을 준비하는 중입니다…</div>';
     h += '<div class="sheet-sec-title">현재 참여자 <span style="color:#94a3b8;font-weight:700">'+((room.participants||[]).length)+'명</span></div>';
     h += '<div class="part-list">';
     (room.participants||[]).forEach(function(p){
@@ -2001,12 +2503,29 @@
     });
     h += '</div>';
     h += '<div class="sheet-sec-title">이 방 초대</div>';
-    h += '<div class="inv-box"><div class="iv-main"><small>초대 링크</small><b>'+esc(link.replace(/^https?:\/\//,''))+'</b></div><button class="inv-copy" data-action="invite-copy-link">복사</button></div>';
+    h += '<div class="inv-box"><div class="iv-main"><small>초대 링크 (dodotalk.aidodo.kr/?join=…)</small><b>'+esc(link.replace(/^https?:\/\//,''))+'</b></div><button class="inv-copy" data-action="invite-copy-link">복사</button></div>';
     h += '<div class="inv-box"><div class="iv-main"><small>입장코드 (6자리)</small><b class="code">'+esc(code)+'</b></div><button class="inv-copy" data-action="invite-copy-code">복사</button></div>';
     h += '<button class="set-btn primary" data-action="invite-open-from-participants">👤+ 친구 추가·초대 시트 열기</button>';
-    h += '<div class="inv-note">초대 시트에서 이메일·이름으로 초대장을 만들 수 있습니다.</div>';
+    h += '<div class="inv-note">'+(linked && st.ok ? '상대는 링크를 열고 이름만 입력하면 바로 이 방에 들어옵니다.' : '초대 시트에서 이메일·이름으로 초대장을 만들 수 있습니다.')+'</div>';
     h += '<div class="sheet-close-row"><button data-action="sheet-close">닫기</button></div>';
     return sheetShell('👤+ 참여자 초대·관리', h);
+  }
+
+  /* ---------- 도도톡: 🔑 입장코드로 참여 시트 (?join=XXXXXX · 홈 [코드로 입장]) ---------- */
+  function joinSheet(sh){
+    var code = normCode(sh.joinCode || '');
+    var h = '';
+    h += '<div class="sheet-sub">방장이 보낸 6자리 입장코드(또는 초대 링크)로 같은 방에 들어갑니다. 이름을 입력하면 바로 입장합니다.</div>';
+    h += '<div class="inv-sec"><div class="inv-sec-h"><span class="n">1</span>입장코드</div>';
+    h += '<div class="inv-fields"><input class="inv-input" id="joinCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" value="'+esc(code)+'" placeholder="6자리 입장코드" aria-label="입장코드"></div>';
+    h += '</div>';
+    h += '<div class="inv-sec"><div class="inv-sec-h"><span class="n">2</span>내 이름</div>';
+    h += '<div class="inv-fields"><input class="inv-input" id="joinName" type="text" maxlength="40" autocomplete="off" value="'+esc(sh.joinName||'')+'" placeholder="이름 (예: 이동수)" aria-label="입장할 이름"></div>';
+    h += '<div class="inv-note">이 이름이 같은 방의 참여자 목록과 말풍선에 표시됩니다.</div></div>';
+    h += '<button class="inv-btn" data-action="join-submit">이 방에 입장</button>';
+    if(sh.joinMsg) h += '<div class="'+(sh.joinMsg.ok?'inv-ok':'inv-err')+'">'+esc(sh.joinMsg.text)+'</div>';
+    h += '<div class="sheet-close-row"><button data-action="sheet-close">닫기</button></div>';
+    return sheetShell('🔑 입장코드로 참여', h);
   }
 
   /* ---------- 도도톡 v5: 대화 백업·내보내기 ---------- */
@@ -2070,8 +2589,9 @@
   function roomExitSheet(sh){
     var room = S.room; if(!room) return '';
     var muted = isMuted(room.room_id);
+    var srvRoom = !!room.server_room_id;
     var h = '';
-    h += '<div class="sheet-sub">알림은 이 브라우저에만 저장됩니다(시연). 방 나가기는 이 브라우저의 방 목록에서 방을 지웁니다.</div>';
+    h += '<div class="sheet-sub">알림은 이 브라우저에만 저장됩니다. ' + (srvRoom ? '방 나가기는 서버 참여자 목록에서도 실제로 나갑니다.' : '방 나가기는 이 브라우저의 방 목록에서 방을 지웁니다.') + '</div>';
     h += '<div class="set-row" style="cursor:default"><span class="si">'+(muted?'🔔':'🔕')+'</span><span class="st">이 방 알림 '+(muted?'켜기':'끄기')+'<small>'+(muted?'알림이 꺼져 있습니다 — 다시 켜려면 오른쪽 스위치':'새 메시지 배지·표시를 이 브라우저에서 숨깁니다')+'</small></span>'
       + '<button class="sw'+(muted?'':' on')+'" data-action="room-mute-toggle" role="switch" aria-checked="'+(muted?'false':'true')+'" aria-label="이 방 알림"></button></div>';
     h += '<div class="set-sec">방 나가기</div>';
@@ -2079,7 +2599,7 @@
       h += '<button class="set-btn danger" data-action="room-leave-ask">🚪 이 방 나가기</button>';
       h += '<div class="set-note">나가기 전에 확인 창이 한 번 더 열립니다.</div>';
     } else {
-      h += '<div class="set-confirm"><p>「'+esc(roomTitle(room))+'」 방을 나가면 이 브라우저의 방 목록에서 사라집니다. 대화 내용도 함께 지워지며 되돌릴 수 없습니다. (시연 · 서버 저장 없음)</p>'
+      h += '<div class="set-confirm"><p>「'+esc(roomTitle(room))+'」 방을 '+(srvRoom ? '나가면 서버 참여자 목록에서도 나가며, 다시 들어오려면 초대코드가 필요합니다.' : '나가면 이 브라우저의 방 목록에서 사라집니다. 대화 내용도 함께 지워지며 되돌릴 수 없습니다. (시연 · 서버 저장 없음)')+'</p>'
         + '<div class="btns"><button class="no" data-action="room-leave-cancel">취소</button><button class="yes" data-action="room-leave-go">나가기</button></div></div>';
     }
     h += '<div class="sheet-close-row"><button data-action="sheet-close">닫기</button></div>';
@@ -2090,7 +2610,9 @@
   function inviteSheet(sh){
     var room = (S.view==='room' && S.room) ? S.room : null;
     var useRoom = (sh.scope !== 'me') && !!room;
-    var code = useRoom ? roomInviteCode(room.room_id) : myInviteCode();
+    var roomLinked = useRoom && !!room.server_room_id;
+    var roomOffline = useRoom && S.shareStatus && S.shareStatus.checked && !S.shareStatus.ok;
+    var code = useRoom ? ((roomLinked || roomOffline) ? shareCodeOf(room) : '------') : myInviteCode();
     var link = inviteLinkFor(code);
     var targetLabel = useRoom ? (roomTitle(room)+' 방') : '내 AI(이영도 의장 전용) 1:1 초대';
     var h = '';
@@ -2100,9 +2622,9 @@
     h += '<div class="inv-box"><div class="iv-main"><small>초대 대상</small><b>'+esc(targetLabel)+'</b></div>'
       + (room ? '<button class="inv-copy ghost" data-action="invite-scope" data-scope="'+(useRoom?'me':'room')+'">'+(useRoom?'내 AI 코드':'이 방 코드')+'</button>' : '')
       + '</div>';
-    h += '<div class="inv-box"><div class="iv-main"><small>초대 링크 (dodotalk.aidodo.kr/?invite=…)</small><b>'+esc(link.replace(/^https?:\/\//,''))+'</b></div><button class="inv-copy" data-action="invite-copy-link">복사</button></div>';
+    h += '<div class="inv-box"><div class="iv-main"><small>초대 링크 (dodotalk.aidodo.kr/?join=…)</small><b>'+esc(link.replace(/^https?:\/\//,''))+'</b></div><button class="inv-copy" data-action="invite-copy-link">복사</button></div>';
     h += '<div class="inv-box"><div class="iv-main"><small>입장코드 (6자리)</small><b class="code">'+esc(code)+'</b></div><button class="inv-copy" data-action="invite-copy-code">복사</button></div>';
-    h += '<div class="inv-note">에이도도 회원은 로그인한 채로 이 링크를 열면 도도톡에서 이 방으로 바로 연결됩니다.</div>';
+    h += '<div class="inv-note">'+(useRoom && room && room.server_room_id ? '이 링크·코드는 서버 방(실시간 공유)과 연결되어 있습니다. 상대는 링크를 열고 이름만 입력하면 바로 들어옵니다.' : '방 초대 링크와 입장코드는 서버 방을 만들면 바로 살아납니다(실시간 다자 공유).')+'</div>';
     h += '</div>';
     /* ② */
     h += '<div class="inv-sec"><div class="inv-sec-h"><span class="n">2</span>이메일·이름으로 초대</div>';
@@ -2119,7 +2641,8 @@
     h += '</div>';
     /* ③ */
     h += '<div class="inv-sec"><div class="inv-sec-h"><span class="n">3</span>입장코드로 참여</div>';
-    h += '<div class="inv-fields"><input class="inv-input" id="joinCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" value="'+esc(sh.joinCode||'')+'" placeholder="6자리 입장코드" aria-label="입장코드"></div>';
+    h += '<div class="inv-fields"><input class="inv-input" id="joinCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" value="'+esc(sh.joinCode||'')+'" placeholder="6자리 입장코드" aria-label="입장코드">'
+      + '<input class="inv-input" id="joinName" type="text" maxlength="40" autocomplete="off" value="'+esc(sh.joinName||'')+'" placeholder="이름 (예: 이동수)" aria-label="입장할 이름"></div>';
     h += '<button class="inv-btn" data-action="invite-join">입장코드로 참여</button>';
     if(sh.joinMsg) h += '<div class="'+(sh.joinMsg.ok?'inv-ok':'inv-err')+'">'+esc(sh.joinMsg.text)+'</div>';
     h += '</div>';
@@ -2134,7 +2657,7 @@
       });
       h += '</div>';
     }
-    h += '<div class="inv-honest">현재 시연 버전이라 초대·친구 목록은 이 브라우저에 저장됩니다. 외부 회원 실시간 검색·수락 연동은 서버 DB 연결 후 열립니다.</div>';
+    h += '<div class="inv-honest">방 초대 링크·입장코드는 도도톡 공유 서버(api.aidodo.kr)와 실시간으로 연결됩니다. 초대한 사람 목록만 이 브라우저에 저장됩니다.</div>';
     h += '<div class="sheet-close-row"><button data-action="sheet-close">닫기</button></div>';
     return sheetShell('👤+ 친구 추가·초대', h);
   }
@@ -2149,7 +2672,7 @@
     lines.push('· 초대 링크: ' + link);
     lines.push('· 입장코드: ' + code);
     lines.push('');
-    lines.push('링크를 열고 [입장코드로 참여]에 코드를 넣으면 도도톡 방으로 들어옵니다. (에이도도 회원은 로그인 후 바로 연결)');
+    lines.push('링크를 열고 이름을 입력하면 바로 그 방으로 들어옵니다. (또는 도도톡 홈 → [코드로 입장])');
     lines.push('— 이영도 · 도도톡 (https://dodotalk.aidodo.kr/)');
     return lines.join('\n');
   }
@@ -2160,6 +2683,7 @@
     var inv = loadInv();
     var pf = loadPrefs();
     var rooms = S.data.rooms || [];
+    var linkedN = 0; rooms.forEach(function(r){ if(r && r.server_room_id) linkedN += 1; });
     var h = '';
     /* 1) 프로필·계정 */
     h += '<div class="set-sec">프로필·계정</div>';
@@ -2170,6 +2694,8 @@
     h += '<div class="set-kv"><span>이름</span><b>'+esc(E.SELF_OWNER)+'</b></div>';
     h += '<div class="set-kv"><span>역할</span><b>'+esc(me ? (me.role_summary||me.owner_title||'—') : '—')+'</b></div>';
     h += '<div class="set-kv"><span>연결 상태</span><b>'+esc(brStatusText())+'</b></div>';
+    var stS = S.shareStatus || {};
+    h += '<div class="set-kv"><span>도도톡 공유 서버</span><b>'+(stS.checked ? (stS.ok ? '실시간 공유 · 연결됨' : '오프라인 시연 · 서버 연결 안 됨(' + esc(stS.reason||'network') + ')') : '연결 확인 중…')+'</b></div>';
     h += '<button class="set-row" data-action="open-invite-sheet"><span class="si">👤+</span><span class="st">친구 추가·초대<small>초대 링크·입장코드·이메일 초대</small></span><span class="chev">›</span></button>';
     h += '<button class="set-row" data-action="open-sheet" data-kind="notice"><span class="si">💳</span><span class="st">크레딧·정본 안내<small>시연 기간 무료 · 계약·발주 아님</small></span><span class="chev">›</span></button>';
 
@@ -2207,7 +2733,7 @@
 
     /* 5) 데이터 (이 브라우저) */
     h += '<div class="set-sec">데이터 (이 브라우저)</div>';
-    h += '<div class="set-row" style="cursor:default"><span class="si">📦</span><span class="st">방 '+rooms.length+'개 · 초대한 사람 '+inv.contacts.length+'명<small>localStorage에만 저장 · 서버 동기화 없음</small></span></div>';
+    h += '<div class="set-row" style="cursor:default"><span class="si">📦</span><span class="st">방 '+rooms.length+'개 · 실시간 공유 '+linkedN+'개 · 초대한 사람 '+inv.contacts.length+'명<small>'+(linkedN ? '실시간 공유 '+linkedN+'개는 도도톡 서버(api.aidodo.kr)와 동기화 · 나머지는 이 브라우저 시연' : 'localStorage에만 저장 · 서버 동기화 없음(오프라인 시연)')+'</small></span></div>';
     if(!sh.confirmReset){
       h += '<button class="set-row" data-action="settings-reset-ask"><span class="si">🧹</span><span class="st">이 브라우저 대화 데이터 초기화<small>방·대화·초대 목록을 지웁니다</small></span><span class="chev">›</span></button>';
     } else {
@@ -2593,6 +3119,8 @@
     try{ sessionStorage.setItem('acr_view','room'); }catch(e){}
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
     renderRoom();
+    if(rmEnter && shareIsLinked(rmEnter)) startSharePoll(rid); else stopSharePoll();
+    if(rmEnter && rmEnter.server_room_id){ try{ shareProbe(); }catch(e){} }
   }
   function scrollTimelineToBottom(){
     function go(){
@@ -2893,6 +3421,7 @@
       rm.last_gen = 'local'; rm.last_gen_reason = reason || null;
       rm.last_read_seq = rm.msg_seq || 0;
       saveStore();
+      shareAfterLocalAi(rm, m, responder);
       if(S.room && S.room.room_id === rid){
         S.room = buildRoomDetail(S.state, rid);
         var dm = null; (S.room.messages||[]).forEach(function(x){ if(x.id === m.id) dm = x; });
@@ -2920,7 +3449,8 @@
           for(var k=0;k<ags.length;k++){ if(ags[k].owner_name === m.speaker_name){ aid = ags[k].internal_agent_id; break; } }
         }
         if(!aid) aid = 'br_' + (m.speaker_key || 'head');
-        pushMsg(rm, { speaker_kind:'agent', agent_id: aid, badge:'상대 내부 AI', owner_name: m.speaker_name, text: m.body, generator: gen });
+        var im = pushMsg(rm, { speaker_kind:'agent', agent_id: aid, badge:'상대 내부 AI', owner_name: m.speaker_name, text: m.body, generator: gen });
+        shareAfterLocalAi(rm, im, { owner_name: m.speaker_name, internal_agent_id: aid });
       });
       rm.last_gen = gen;
       rm.last_gen_reason = (engine === 'gemini') ? null : '규칙 폴백';
@@ -3036,6 +3566,7 @@
           rm.last_gen = gen; rm.last_gen_reason = reason || null;
           rm.last_read_seq = rm.msg_seq || 0;
           saveStore();
+          shareAfterLocalAi(rm, m, responder);
           if(S.room && S.room.room_id === rid){
             S.room = buildRoomDetail(S.state, rid);
             var dm = null; (S.room.messages||[]).forEach(function(x){ if(x.id === m.id) dm = x; });
@@ -3122,20 +3653,30 @@
       var rid = S.room.room_id;
       var room = findRoom(S.state, rid);
       if(!room){ return false; }
-      var myMsg = pushMsg(room, { speaker_kind:'human', agent_id:null, badge:'사람', owner_name:E.SELF_OWNER, text:txt, generator:null });
+      var senderNameDT = room.share_name || E.SELF_OWNER;
+      var myMsg = pushMsg(room, { speaker_kind:'human', sender_type:'human', sender_label:senderNameDT, sender_name:senderNameDT, is_auto:false, mine:true, badge:'사람', owner_name:senderNameDT, text:txt, generator:null });
       room.last_read_seq = room.msg_seq || 0;
       room.notes = room.notes || [];
-      room.notes.push({ id: room.notes.length+1, text: txt, created_by: E.SELF_OWNER, created_at: myMsg.created_at });
-      /* 날짜·예산·장소 같은 지시가 들어오면 요약·승인만 다시 계산(말풍선은 그대로 둠) */
+      room.notes.push({ id: room.notes.length+1, text: txt, created_by: senderNameDT, created_at: myMsg.created_at });
+      /* 날짜·예산·장소 같은 지시가 들어오면 요약·승인만 다시 계산(말풍선은 그대로 둠) — 로컬 시연 방에서만 */
       var rerun = false;
-      try{
-        var parts = room.participant_ids.map(function(id){ return agentById(id); }).filter(Boolean);
-        var d = E.parseDirective(txt, parts);
-        if(d && (d.kind === 'date' || d.kind === 'budget' || d.kind === 'place')){
-          runRoom(S.state, room, 'note', E.SELF_OWNER);
-          rerun = true;
-        }
-      }catch(e0){}
+      if(!room.is_server){
+        try{
+          var parts = room.participant_ids.map(function(id){ return agentById(id); }).filter(Boolean);
+          var d = E.parseDirective(txt, parts);
+          if(d && (d.kind === 'date' || d.kind === 'budget' || d.kind === 'place')){
+            runRoom(S.state, room, 'note', E.SELF_OWNER);
+            rerun = true;
+          }
+        }catch(e0){}
+      }
+      /* 실시간 공유 방이면 서버로도 보낸다(상대 폰에 폴링으로 표시) */
+      if(shareIsLinked(room)){
+        sharePostMessage(room, { sender_type:'human', sender_name: senderNameDT, text: txt, client_msg_id: myMsg.id }, myMsg).then(function(sm){
+          if(sm){ try{ if(S.room && S.room.room_id === rid) S.room = buildRoomDetail(S.state, rid); }catch(e){} }
+          else toast('서버 전송 실패 — 이 브라우저에만 저장됐습니다');
+        });
+      }
       saveStore();
       S.noteDraft = '';
       if(rerun){
@@ -3162,7 +3703,7 @@
         }catch(e){}
       }, 80);
       scrollTimelineToBottom();
-      requestReply(rid, txt);
+      if(!room.is_server) requestReply(rid, txt);
       return true;
     }catch(e){ toast('실패: '+e.message); return false; }
   }
@@ -3202,6 +3743,38 @@
     S.data.rooms = listRooms(S.state);
   }
 
+  function finishShareJoin(codeJ, nameJ){
+    return doServerJoin(codeJ, nameJ).then(function(res){
+      if(res.ok){
+        var invJ = loadInv(); invJ.joined.unshift({ code: codeJ, name: nameJ, at: nowKst(), server: true }); if(invJ.joined.length > 20) invJ.joined.length = 20; saveInv();
+        var localId = applyServerJoin(res.json);
+        S.sheet = null; drawSheetOnly();
+        enterRoom(localId);
+        toast('실시간 공유 방에 입장했습니다 · 초대코드 ' + codeJ);
+        return;
+      }
+      /* 서버에 없는 코드 → 이 브라우저 시연 코드로 정직하게 폴백 */
+      var hitJ = findInviteTarget(codeJ);
+      if(hitJ && hitJ.type === 'self'){
+        if(S.sheet && (S.sheet.kind==='join' || S.sheet.kind==='invite')){ S.sheet.joinMsg = { ok:false, text:'내 초대코드입니다. 다른 사람에게 공유해 주세요.' }; drawSheetOnly(); }
+        return;
+      }
+      if(hitJ && (hitJ.type === 'room' || hitJ.type === 'agent')){
+        var invJ2 = loadInv(); invJ2.joined.unshift({ code: codeJ, at: nowKst(), server: false }); if(invJ2.joined.length > 20) invJ2.joined.length = 20; saveInv();
+        S.sheet = null; drawSheetOnly();
+        if(hitJ.type === 'room'){ enterRoom(hitJ.room_id); toast('입장코드로 방에 참여했습니다'); }
+        else { openFriendRoom(hitJ.agent_id); toast('입장코드로 1:1 대화방을 열었습니다'); }
+        return;
+      }
+      var msg;
+      if(res.network) msg = '서버 연결 실패 — 오프라인 시연. 이 브라우저에 저장된 코드(' + codeJ + ')도 찾지 못했습니다.';
+      else if(res.error === 'rate_limited') msg = '입장 시도가 잠시 많았습니다. 잠시 뒤 다시 시도해 주세요.';
+      else if(res.error === 'code_not_found') msg = '입장코드 ' + codeJ + ' 와 맞는 방을 찾지 못했습니다. 코드를 확인해 주세요.';
+      else msg = '입장하지 못했습니다 (' + (res.error || ('http_' + res.status)) + ').';
+      if(S.sheet && (S.sheet.kind==='join' || S.sheet.kind==='invite')){ S.sheet.joinMsg = { ok:false, text: msg }; drawSheetOnly(); }
+    });
+  }
+
   /* ---------------- 이벤트 ---------------- */
   document.addEventListener('click', function(ev){
     var t = ev.target.closest('[data-action]');
@@ -3210,7 +3783,8 @@
     if(act==='sheet-bg' && ev.target===t){ S.sheet=null; drawSheetOnly(); return; }
 
     if(act==='tab'){
-      var tb = t.getAttribute('data-tab')==='chats' ? 'chats' : 'friends';
+      var tbRaw = t.getAttribute('data-tab');
+      var tb = (tbRaw==='chats' || tbRaw==='panc') ? tbRaw : 'friends';
       S.tab = tb; S.searchOpen = false; S.search = ''; S.sheet = null; drawSheetOnly();
       try{ sessionStorage.setItem('acr_tab', tb); }catch(e){}
       try{ history.replaceState(null,'',location.pathname+'?tab='+tb); }catch(e){}
@@ -3248,7 +3822,15 @@
     }
     if(act==='open-invite-sheet'){
       var scopeI = (S.view==='room' && S.room) ? 'room' : 'me';
-      S.sheet = { kind:'invite', scope: scopeI, invName:'', invEmail:'', invPreview:null, invMsg:null, joinCode:'', joinMsg:null };
+      S.sheet = { kind:'invite', scope: scopeI, invName:'', invEmail:'', invPreview:null, invMsg:null, joinCode:'', joinName:'', joinMsg:null };
+      drawSheetOnly();
+      if(scopeI==='room' && S.room && !S.room.server_room_id){
+        ensureServerRoom(S.room.room_id).then(function(rm){ if(rm && S.sheet && S.sheet.kind==='invite'){ try{ S.room = buildRoomDetail(S.state, S.room.room_id); drawSheetOnly(); }catch(e){} } });
+      }
+      return;
+    }
+    if(act==='open-join-sheet'){
+      S.sheet = { kind:'join', joinCode:'', joinName:'', joinMsg:null };
       drawSheetOnly(); return;
     }
     if(act==='invite-scope'){
@@ -3260,7 +3842,11 @@
       if(!S.sheet) return;
       var roomC = (S.view==='room' && S.room) ? S.room : null;
       var useRoomC = S.sheet.kind==='participants' ? !!roomC : ((S.sheet.scope !== 'me') && !!roomC);
-      var codeC = useRoomC ? roomInviteCode(roomC.room_id) : myInviteCode();
+      if(useRoomC && roomC && !roomC.server_room_id && !(S.shareStatus && S.shareStatus.checked && !S.shareStatus.ok)){
+        toast('서버 방을 준비하는 중입니다 — 잠시 후 다시 눌러 주세요');
+        return;
+      }
+      var codeC = useRoomC ? shareCodeOf(roomC) : myInviteCode();
       if(act==='invite-copy-link'){
         copyText(inviteLinkFor(codeC)).then(function(ok){ toast(ok ? '초대 링크를 복사했습니다' : '복사가 막혔습니다 — 길게 눌러 복사해 주세요'); });
       } else {
@@ -3270,10 +3856,18 @@
     }
     if(act==='invite-room-copy'){
       if(!S.room) return;
-      var codeR = roomInviteCode(S.room.room_id);
-      copyText(inviteLinkFor(codeR)).then(function(ok){ toast(ok ? ('이 방 초대 링크를 복사했습니다 · 코드 ' + codeR) : '복사가 막혔습니다'); });
-      S.sheet = { kind:'invite', scope:'room', invName:'', invEmail:'', invPreview:null, invMsg:null, joinCode:'', joinMsg:null };
-      drawSheetOnly(); return;
+      var ridRC = S.room.room_id;
+      var afterCopy = function(){
+        var rmC = findRoom(S.state, ridRC); if(!rmC) return;
+        var codeR = shareCodeOf(rmC);
+        copyText(inviteLinkFor(codeR)).then(function(ok){ toast(ok ? ('이 방 초대 링크를 복사했습니다 · 코드 ' + codeR) : '복사가 막혔습니다'); });
+        S.sheet = { kind:'invite', scope:'room', invName:'', invEmail:'', invPreview:null, invMsg:null, joinCode:'', joinName:'', joinMsg:null };
+        try{ S.room = buildRoomDetail(S.state, ridRC); }catch(e){}
+        drawSheetOnly();
+      };
+      if(S.room.server_room_id){ afterCopy(); }
+      else { ensureServerRoom(ridRC).then(afterCopy); }
+      return;
     }
     if(act==='invite-create'){
       if(!S.sheet || S.sheet.kind!=='invite') return;
@@ -3284,7 +3878,7 @@
       if(!nmV && !emV){ S.sheet.invMsg = { ok:false, text:'이름 또는 이메일을 넣어 주세요.' }; drawSheetOnly(); return; }
       var roomI = (S.view==='room' && S.room) ? S.room : null;
       var useRoomI = (S.sheet.scope !== 'me') && !!roomI;
-      var codeI = useRoomI ? roomInviteCode(roomI.room_id) : myInviteCode();
+      var codeI = useRoomI ? shareCodeOf(roomI) : myInviteCode();
       var textI = buildInviteText(nmV, codeI);
       var mailtoI = null;
       if(emV && emV.indexOf('@') > 0 && emV.indexOf('@') < emV.length - 3){
@@ -3312,21 +3906,19 @@
       if(S.view==='home') renderHome();
       drawSheetOnly(); toast('목록에서 지웠습니다'); return;
     }
-    if(act==='invite-join'){
-      if(!S.sheet || S.sheet.kind!=='invite') return;
+    if(act==='invite-join' || act==='join-submit'){
+      if(!S.sheet || (S.sheet.kind!=='invite' && S.sheet.kind!=='join')) return;
       var jcEl = document.getElementById('joinCode');
+      var jnEl = document.getElementById('joinName');
       var codeJ = normCode(jcEl ? jcEl.value : (S.sheet.joinCode||''));
-      S.sheet.joinCode = codeJ;
+      var nameJ = String(jnEl ? jnEl.value : (S.sheet.joinName||'')).trim().slice(0,40);
+      S.sheet.joinCode = codeJ; S.sheet.joinName = nameJ;
       if(codeJ.length < 6){ S.sheet.joinMsg = { ok:false, text:'6자리 입장코드를 넣어 주세요.' }; drawSheetOnly(); return; }
-      var hitJ = findInviteTarget(codeJ);
-      if(!hitJ){
-        S.sheet.joinMsg = { ok:false, text:'이 브라우저에 저장된 방·인원에서 일치하는 입장코드(' + codeJ + ')를 찾지 못했습니다. 시연 버전은 서버 DB 없이 이 브라우저에 저장된 코드만 확인합니다.' };
-        drawSheetOnly(); return;
-      }
-      if(hitJ.type === 'self'){ S.sheet.joinMsg = { ok:false, text:'내 초대코드입니다. 다른 사람에게 공유해 주세요.' }; drawSheetOnly(); return; }
-      var invJ = loadInv(); invJ.joined.unshift({ code: codeJ, at: nowKst() }); if(invJ.joined.length > 20) invJ.joined.length = 20; saveInv();
-      if(hitJ.type === 'room'){ S.sheet = null; drawSheetOnly(); enterRoom(hitJ.room_id); toast('입장코드로 방에 참여했습니다'); return; }
-      if(hitJ.type === 'agent'){ S.sheet = null; drawSheetOnly(); openFriendRoom(hitJ.agent_id); toast('입장코드로 1:1 대화방을 열었습니다'); return; }
+      if(!nameJ){ S.sheet.joinMsg = { ok:false, text:'이름을 입력해 주세요. (같은 방 참여자 목록에 표시됩니다)' }; drawSheetOnly(); return; }
+      if(t && 'disabled' in t) t.disabled = true;
+      S.sheet.joinMsg = { ok:false, text:'입장 중…' };
+      try{ drawSheetOnly(); }catch(e){}
+      finishShareJoin(codeJ, nameJ);
       return;
     }
     if(act==='room-name-save'){
@@ -3397,6 +3989,7 @@
     }
     if(act==='home'){
       if(S.listening){ stopVoice(); }
+      stopSharePoll();
       S.view='home'; S.room=null; S.sheet=null; drawSheetOnly();
       try{ sessionStorage.setItem('acr_view','home'); }catch(e){}
       try{ history.replaceState(null,'',location.pathname+'?tab='+S.tab); }catch(e){}
@@ -3441,7 +4034,64 @@
       }catch(e){ toast('실패: '+e.message); renderRoom(); }
       return;
     }
-    if(act==='open-sheet'){ S.sheet = {kind: t.getAttribute('data-kind')||'criteria', agentId: t.getAttribute('data-id')||null}; drawSheetOnly(); return; }
+    if(act==='open-sheet'){
+      S.sheet = {kind: t.getAttribute('data-kind')||'criteria', agentId: t.getAttribute('data-id')||null};
+      drawSheetOnly();
+      if(S.sheet.kind==='participants' && S.room && S.view==='room'){
+        var ridPS = S.room.room_id;
+        ensureServerRoom(ridPS).then(function(rm){
+          if(S.sheet && S.sheet.kind==='participants' && S.room && S.room.room_id===ridPS){ try{ S.room = buildRoomDetail(S.state, ridPS); drawSheetOnly(); }catch(e){} }
+        });
+        try{ shareProbe(); }catch(e){}
+      } else if(S.sheet.kind==='settings'){ try{ shareProbe(); }catch(e){} }
+      return;
+    }
+    if(act==='share-retry'){
+      if(t && 'disabled' in t) t.disabled = true;
+      shareProbe().then(function(){
+        if(!S.room) return;
+        var rmT = findRoom(S.state, S.room.room_id);
+        if(!rmT) return;
+        if(!shareIsLinked(rmT)){
+          ensureServerRoom(rmT.room_id).then(function(){ try{ S.room = buildRoomDetail(S.state, S.room.room_id); drawSheetOnly(); }catch(e){} });
+        } else {
+          pollShareRoom(rmT.room_id).then(function(){ try{ if(S.sheet) drawSheetOnly(); }catch(e){} });
+        }
+      });
+      return;
+    }
+    if(act==='share-approval'){
+      if(!S.room) return;
+      var midA = t.getAttribute('data-id'), decA = t.getAttribute('data-d');
+      var rmA = findRoom(S.state, S.room.room_id);
+      if(!rmA || !shareIsLinked(rmA)) return;
+      if(t && 'disabled' in t) t.disabled = true;
+      shareFetch('/rooms/' + encodeURIComponent(rmA.server_room_id) + '/messages/' + encodeURIComponent(midA) + '/approval', { method:'POST', token: rmA.share_token, body:{ decision: decA } }).then(function(r){
+        if(r.ok && r.json && r.json.ok){
+          shareSetStatus(true, null);
+          var smA = r.json.message || {};
+          (rmA.messages || []).forEach(function(mm){
+            if(mm && (mm.server_msg_id === midA || mm.id === midA)){
+              mm.approval_status = smA.approval_status || decA;
+              mm.approval_decided_at = smA.approval_decided_at || null;
+              mm.approval_decided_by = smA.approval_decided_by || null;
+            }
+          });
+          if(r.json.room) rmA.pending_approval_count = r.json.room.pending_approval_count || 0;
+          saveStore(); refreshAfterChange();
+          S.room = buildRoomDetail(S.state, rmA.room_id);
+          S.scrollBottom = true; renderRoom();
+          if(S.sheet) drawSheetOnly();
+          toast(decA === 'approved' ? '승인했습니다' : '반려했습니다');
+        } else {
+          var errA = r.network ? (r.error || 'network') : ((r.json && r.json.error) || ('http_' + r.status));
+          shareSetStatus(r.status > 0, errA);
+          toast(errA === 'already_decided' ? '이미 처리됐습니다 — 새로고침합니다' : ('승인 처리 실패: ' + errA));
+          if(r.json && r.json.error === 'already_decided'){ pollShareRoom(rmA.room_id); }
+        }
+      });
+      return;
+    }
     if(act==='sheet-close'){ S.sheet=null; drawSheetOnly(); return; }
     if(act==='sheet-pick'){ S.sheet.agentId = t.getAttribute('data-id'); S.sheet.draft = null; drawSheetOnly(); return; }
     if(act==='date-chip'){
@@ -3492,7 +4142,7 @@
       return;
     }
     if(act==='invite-open-from-participants'){
-      S.sheet = { kind:'invite', scope:'room', invName:'', invEmail:'', invPreview:null, invMsg:null, joinCode:'', joinMsg:null };
+      S.sheet = { kind:'invite', scope:'room', invName:'', invEmail:'', invPreview:null, invMsg:null, joinCode:'', joinName:'', joinMsg:null };
       drawSheetOnly(); return;
     }
     if(act==='backup-txt' || act==='backup-json' || act==='backup-copy'){
@@ -3533,15 +4183,28 @@
     if(act==='room-leave-go'){
       if(!S.room) return;
       var ridL = S.room.room_id;
-      try{
-        S.state.rooms = S.state.rooms.filter(function(r){ return r.room_id !== ridL; });
-        saveStore();
-      }catch(e){}
-      S.sheet = null; drawSheetOnly();
-      S.room = null; S.view = 'home'; S.rsearch = null;
-      try{ sessionStorage.setItem('acr_view','home'); }catch(e){}
-      refreshAfterChange(); renderHome();
-      toast('방을 나갔습니다');
+      var rmLeave = findRoom(S.state, ridL);
+      var afterLeaveLocal = function(serverOk, srv){
+        stopSharePoll();
+        try{
+          S.state.rooms = S.state.rooms.filter(function(r){ return r.room_id !== ridL; });
+          saveStore();
+        }catch(e){}
+        S.sheet = null; drawSheetOnly();
+        S.room = null; S.view = 'home'; S.rsearch = null;
+        try{ sessionStorage.setItem('acr_view','home'); }catch(e){}
+        refreshAfterChange(); renderHome();
+        if(srv) toast(serverOk ? '방을 나갔습니다 — 서버 참여자 목록에서도 나감' : '방을 나갔습니다 (서버 확인 실패 — 이 브라우저에서만 나감)');
+        else toast('방을 나갔습니다');
+      };
+      if(rmLeave && shareIsLinked(rmLeave)){
+        if(t && 'disabled' in t) t.disabled = true;
+        shareFetch('/rooms/' + encodeURIComponent(rmLeave.server_room_id) + '/leave', { method:'POST', token: rmLeave.share_token, body:{} }).then(function(r){
+          afterLeaveLocal(!!(r.ok && r.json && r.json.ok), true);
+        });
+      } else {
+        afterLeaveLocal(true, false);
+      }
       return;
     }
     if(act==='settings-sort'){
@@ -3620,7 +4283,8 @@
     if(t.id==='ngTopic' && S.sheet && S.sheet.kind==='newgroup'){ S.sheet.topic = t.value; return; }
     if(t.id==='invName' && S.sheet && S.sheet.kind==='invite'){ S.sheet.invName = t.value; return; }
     if(t.id==='invEmail' && S.sheet && S.sheet.kind==='invite'){ S.sheet.invEmail = t.value; return; }
-    if(t.id==='joinCode' && S.sheet && S.sheet.kind==='invite'){ S.sheet.joinCode = normCode(t.value); return; }
+    if(t.id==='joinCode' && S.sheet && (S.sheet.kind==='invite' || S.sheet.kind==='join')){ S.sheet.joinCode = normCode(t.value); return; }
+    if(t.id==='joinName' && S.sheet && (S.sheet.kind==='invite' || S.sheet.kind==='join')){ S.sheet.joinName = t.value; return; }
     if(t.id==='roomSearchInput' && S.rsearch && S.rsearch.open){
       S.rsearch.q = t.value || ''; S.rsearch.cur = 0;
       refreshRoomSearchTimeline(true);
@@ -3644,9 +4308,10 @@
       if(composing) return;
       ev.preventDefault(); var nb=document.querySelector('[data-action=ng-create]'); if(nb && !nb.disabled) nb.click();
     }
-    if(ev.target.id==='joinCode'){
+    if(ev.target.id==='joinCode' || ev.target.id==='joinName'){
       if(composing) return;
-      ev.preventDefault(); var jb=document.querySelector('[data-action=invite-join]'); if(jb) jb.click();
+      ev.preventDefault();
+      var jb=document.querySelector(S.sheet && S.sheet.kind==='join' ? '[data-action=join-submit]' : '[data-action=invite-join]'); if(jb) jb.click();
     }
     if(ev.target.id==='invName' || ev.target.id==='invEmail'){
       if(composing) return;
@@ -3673,33 +4338,39 @@
       var params = null;
       try{ params = new URLSearchParams(location.search); }catch(e){}
       var tabParam = params ? params.get('tab') : null;
+      var joinParam = params ? params.get('join') : null;
       var inviteParam = params ? params.get('invite') : null;
-      if(tabParam==='chats' || tabParam==='friends'){ S.tab = tabParam; }
+      if(tabParam==='chats' || tabParam==='friends' || tabParam==='panc'){ S.tab = tabParam; }
       else {
         try{ S.tab = sessionStorage.getItem('acr_tab') || 'friends'; }catch(e){ S.tab = 'friends'; }
       }
       var lastView = null;
       try{ lastView = sessionStorage.getItem('acr_view'); }catch(e){}
-      if(tabParam || inviteParam) lastView = 'home';
+      if(tabParam || joinParam || inviteParam) lastView = 'home';
       if(location.hash==='#home') lastView = 'home';
       if(S.data.room && lastView === 'room'){ S.room = S.data.room; S.view = 'room'; }
       else { S.view = 'home'; }
-      if(S.view==='room') renderRoom(); else renderHome();
-      /* 의장실 AI(관리자 세션) 가능 여부 확인 — 실패해도 공개 판크 창구/시연으로 정직하게 동작 */
+      if(S.view==='room'){
+        renderRoom();
+        if(S.room && shareIsLinked(findRoom(S.state, S.room.room_id))) startSharePoll(S.room.room_id);
+      } else renderHome();
+      /* 의장실 AI(관리자 세션) · 도도톡 공유 서버 가능 여부 확인 — 실패해도 오프라인 시연으로 정직하게 동작 */
       try{ brProbe(); }catch(e){}
-      if(inviteParam){
+      try{ shareProbe(); }catch(e){}
+      if(joinParam){
+        /* 초대 링크 dodotalk.aidodo.kr/?join=XXXXXX — 이름만 입력하면 서버 방 입장 */
+        var icJ = normCode(joinParam);
+        try{ history.replaceState(null, '', location.pathname); }catch(e){}
+        S.sheet = { kind:'join', joinCode: icJ, joinName:'', joinMsg:null };
+        drawSheetOnly();
+      } else if(inviteParam){
+        /* 옛 ?invite= 링크 — 이 브라우저 시연 코드를 먼저 보고, 없으면 입장코드 시트로 */
         var ic0 = normCode(inviteParam);
         try{ history.replaceState(null, '', location.pathname); }catch(e){}
         var hit0 = findInviteTarget(ic0);
         if(hit0 && hit0.type === 'room'){ enterRoom(hit0.room_id); toast('초대 링크로 도도톡 방에 참여했습니다'); }
         else if(hit0 && hit0.type === 'agent'){ openFriendRoom(hit0.agent_id); toast('초대 링크로 1:1 대화를 열었습니다'); }
-        else {
-          S.sheet = { kind:'invite', scope: (S.view==='room' && S.room) ? 'room' : 'me', joinCode: ic0,
-            joinMsg: (hit0 && hit0.type === 'self')
-              ? { ok:false, text:'내 초대코드입니다. 다른 사람에게 공유해 주세요.' }
-              : { ok:false, text:'초대 링크의 입장코드(' + ic0 + ')와 일치하는 방·인원을 이 브라우저에서 찾지 못했습니다. 시연 버전은 이 브라우저에 저장된 방·초대코드만 엽니다.' } };
-          drawSheetOnly();
-        }
+        else { S.sheet = { kind:'join', joinCode: ic0, joinName:'', joinMsg:null }; drawSheetOnly(); }
       }
     }catch(e){
       document.getElementById('app').innerHTML = '<div class="empty">불러오지 못했습니다: '+esc(e.message)+'</div>';
