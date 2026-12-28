@@ -79,3 +79,14 @@
 - **버그 2건 + UI** — 초기화 확인창 `취소`를 `settings-reset-cancel`로 바꿔 **확인창만 닫고 설정 시트 유지**. 안내 문구에 `폴더·정렬·글자 크기·알림 설정` 함께 초기화·`프로필 사진 캐시는 유지` 명시. `전체 백업 저장 (.json)` 라벨로 정리(`set-btn.col` 한 줄).
 - **실사용 항목** — ① 통합 로그인(`api.aidodo.kr/v1/account/session?probe=1`) 상태 표시(이메일 마스킹) + `계정 전환`(cloud.aidodo.kr/account/?next=…)·`로그아웃`(`POST /v1/auth/logout`) ② `prefs.mutedRooms` 방별 알림 끈 방 목록 + `알림 켜기` ③ 글자 크기 `작게/보통/크게`(`html[data-fs]` + `--bub-fs` 13/15/17.5px 즉시 반영, localStorage 저장) ④ `AIDODO → 판크 공개 범위` 읽기 전용 시트(허용 6 / 절대 금지 6, 닫으면 설정 복귀) ⑤ 앱 버전(`sw.js` VERSION fetch 표시) + `업데이트 확인·새로고침`(SW unregister·캐시 삭제 후 reload) ⑥ 개인정보처리방침(aidodo.kr/privacy.html)·이용약관(aidodo.kr/terms.html)·고객센터(cs.aidodo.kr) ⑦ 방 `☰` 서랍에 `⚙️ 설정` 바로가기 1줄.
 - 검증: `work/dodotalk-qa/qa_settings_b.py` 390×844 (로컬·라이브) — `downloads/dodotalk-settings-b-390.png`, `downloads/dodotalk-settings-b-push-390.png`.
+
+## 💬 외부 직통 상담방 딥링크 `?talk=d2` (2026-12-28 · SW v57)
+
+- **배경**: B2B 예시 메일의 버튼이 `https://dodotalk.aidodo.kr/`(도도톡 메인 목록)으로 가서, 바이어가 유진서 본부장과 바로 상담할 수 없었다 → **누르는 즉시 유진서 1:1 상담방으로 직행**.
+- **딥링크**: `https://dodotalk.aidodo.kr/?talk=d2` (별칭 `?agent=ia_d2`, `?talk=ia_d2`, `?talk=2`). `d_code`(d1~d13)·`internal_agent_id`·이름으로 직원을 찾는다 — **전 직원 공용**.
+  1. 같은 직원과의 1:1 방이 있으면 그대로 쓰고, 없으면 자동 생성(`ext_talk:1` 표식).
+  2. 도도톡 메인 목록을 건너뛰고 **바로 그 상담방 화면**으로 간다(주소창 `?talk` 제거, `sessionStorage acr_room` 복원 대상).
+  3. 헤드라인 `유진서 본부장과 직접 상담`, 첫 인사 `안녕하세요, B2B 총괄 본부장 유진서입니다. 품목·수량·희망 조건을 편하게 말씀해 주세요! AI 비서가 24시간 먼저 받아 정리하고, 단가·최종 계약은 제가 직접 확인해 답변드릴게요.`
+  4. **외부인 눈높이 문구**: 방 안에 내부 용어 `마이도도`·`판크`를 노출하지 않는다. AI 발화 배지 `AI 비서`, 연결 상태 `● 24시간 접수` → `● AI 비서 응대`, 내 말풍선 이름 `나`, 뒤로가기 숨김.
+  5. 답변: 판크 공개 창구 `POST /v1/pro/panc/ask` 로 그 직원의 `layers_5` 정본(`data/yujinseo-layers5.json`, d2) 요약 ①~⑤ + `쉬운 우리말 카톡체 1~2문장·존댓말` + `[대화 상대: 이메일 링크로 처음 찾아온 외부 바이어(손님)…]` 맥락을 붙여 보낸다(960자 이하, 내부 용어·금지 패턴 0건). 판크 연결 실패 시 `externalLocalReply` 바이어용 안내 폴백. 관리자 세션(이영도 본인 브라우저)은 기존 `/v1/admin/boardroom` direct(layers_5 서버 주입) 경로.
+- 검증: `work/dodotalk-qa/qa_talk_direct.py` 390×844 (로컬·라이브) — 빈 localStorage로 `?talk=d2` 직행·첫 인사·배지·연결 상태·`마이도도`/`판크` 0·전송 본문(layers_5·쉬운 우리말·외부 바이어 맥락·≤960자·금지 패턴 0)·실제 질문 1회 답변·새로고침/재방문 중복 방 0·`?agent=ia_d2` 별칭·없는 코드 홈 폴백·`?join=CODE` 공유 방 입장. 스크린샷 `downloads/dodotalk-yujinseo-direct-390.png`.
