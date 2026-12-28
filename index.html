@@ -4646,6 +4646,7 @@
         localStorage.removeItem(PREFS_KEY);
       }catch(e){}
       S.state = null; invStore = null; brMap = null; prefsStore = null; S.room = null; S.view = 'home'; S.tab = 'friends';
+      try{ applyFontSize(); }catch(e){}
       S.search = ''; S.searchOpen = false; S.chatFolder = 'all'; S.sheet = null; S.boardOpen = false; S.rsearch = null;
       drawSheetOnly(); refreshData(); renderHome(); toast('이 브라우저의 도도톡 데이터를 초기화했습니다');
       return;
