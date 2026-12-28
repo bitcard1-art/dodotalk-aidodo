@@ -865,6 +865,8 @@
     (E.SEED.agents || []).forEach(function(s){ if(!have[s.internal_agent_id]){ st.agents.push(jcopy(s)); changed = true; } });
     var board = null;
     (typeof GROUPS !== 'undefined' ? GROUPS : []).forEach(function(g){ if(g.id === 'grp_board') board = g; });
+    var boardSet = {};
+    (board ? board.ids : []).forEach(function(id){ boardSet[id] = 1; });
     (st.rooms || []).forEach(function(r){
       if(!r || !Array.isArray(r.participant_ids)) return;
       var seen = [];
@@ -872,7 +874,8 @@
       if(seen.length !== r.participant_ids.length){ r.participant_ids = seen; changed = true; }
       if(r.is_server) return;
       var tp = String(r.topic || '');
-      var hasBoardIds = seen.indexOf('ia_d1') >= 0 && seen.indexOf('ia_d12') >= 0 && seen.indexOf('ia_d13') < 0 && seen.length <= 14;
+      var onlyBoardIds = seen.length > 0 && seen.every(function(id){ return !!boardSet[id]; });
+      var hasBoardIds = onlyBoardIds && seen.indexOf('ia_d1') >= 0 && seen.indexOf('ia_d12') >= 0 && seen.indexOf('ia_d13') < 0;
       var isBoard = /본부장\s*1[23]명/.test(tp) || hasBoardIds || r.preset_id === 'grp_board';
       if(!isBoard || !board) return;
       if(r.topic !== board.topic){ r.topic = board.topic; changed = true; }
