@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>도도톡 (DODO Talk) · 판크 1:1 내부 AI (시제품) — AIDODO</title>
-<meta name="description" content="도도톡(DODO Talk) — 에이도도 AI 협업방 시제품. 판크 명함 1장과 전용 내부 AI 1개(1:1)가 일정·장소·예산·견적을 먼저 조율하고, 기준을 넘는 것만 주인 승인으로 올립니다. 시뮬레이션 모드 · 시연용 테스트 데이터.">
+<title>도도톡 (DODO Talk) — AIDODO</title>
+<meta name="description" content="도도톡(DODO Talk) — 사람과 AI가 함께 쓰는 협업 톡방. 판크 명함 1장과 전용 내부 AI 1개(1:1)가 일정·장소·예산·견적을 먼저 조율하고, 기준을 넘는 것만 주인 승인으로 올립니다.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f3f4f8">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AIDODO">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="도도톡 (DODO Talk) · 판크 1:1 내부 AI (시제품) — AIDODO">
-<meta property="og:description" content="도도톡 (DODO Talk) — 판크 명함 1장 = 전용 내부 AI 1개(1:1). 일정·장소·예산·견적을 먼저 조율하고, 기준을 넘는 것만 주인 승인으로 올립니다. 시뮬레이션 모드 시제품.">
+<meta property="og:title" content="도도톡 (DODO Talk) — AIDODO">
+<meta property="og:description" content="도도톡 (DODO Talk) — 판크 명함 1장 = 전용 내부 AI 1개(1:1). 일정·장소·예산·견적을 먼저 조율하고, 기준을 넘는 것만 주인 승인으로 올립니다.">
 <link rel="icon" type="image/png" href="/assets/aidodo-favicon-64.png">
 <link rel="apple-touch-icon" href="/assets/aidodo-apple-touch-180.png">
 <link rel="manifest" href="/manifest.json">
@@ -1400,7 +1400,7 @@
     var detail = defaultRoom ? buildRoomDetail(st, defaultRoom) : null;
     return {
       meta: {
-        title: '도도톡 (DODO Talk) — 판크 1:1 내부 AI (1단계 시제품)',
+        title: '도도톡 (DODO Talk) — 판크 1:1 내부 AI',
         legal_notice: E.LEGAL_NOTICE, source_notice: E.SOURCE_NOTICE, proto_notice: E.PROTO_NOTICE,
         self_agent_id: E.SELF_AGENT_ID, self_owner: E.SELF_OWNER,
         llm_adapter_configured: false, llm_enabled: false, engine_mode: 'sim', today: '2026-12-28',
@@ -1443,7 +1443,7 @@
     var cp = (room && room.summary && room.summary.credit_preview) || null;
     if(!cp) return '';
     var note = cp.note || creditNote(m);
-    var badge = cp.badge_label || ('예상 차감(추정) '+(cp.total_credits||0)+'크레딧 · 시연 기간 무료');
+    var badge = cp.badge_label || ('예상 차감(추정) '+(cp.total_credits||0)+'크레딧 · 오픈테스트 기간 무료');
     var brk = cp.breakdown_label || '대화 0 · 실패·미응답 0';
     return '<div class="credit-badge" id="creditBadge" title="'+esc(note)+'">'
       + '<div class="cb-top"><span class="cb-total">💳 '+esc(badge)+'</span></div>'
@@ -2154,7 +2154,7 @@
       h += '</div>';
       h += '<div class="search-empty" id="roomEmpty">조건에 맞는 대화방이 없습니다</div>';
     }
-    h += '<button class="chats-foot" data-action="open-sheet" data-kind="notice">도도톡 (DODO Talk) · 시연용 · 크레딧 무료 · 정본 AIDODO DB</button>';
+    h += '<button class="chats-foot" data-action="open-sheet" data-kind="notice">도도톡 (DODO Talk) · 크레딧 무료 · 정본 AIDODO DB</button>';
     h += '</div>';
     return h;
   }
@@ -2645,7 +2645,7 @@
     t = t.replace(/^(.+?)\s*님이\s*(승인|반려)했습니다\s*—\s*(.+?)\s*\(([^()]+)\)\s*·\s*기록\s+AR-TRACE-\d+.*$/, function(_, actor, verb, title, owner){
       return (actor.indexOf('시연')>=0 ? '(시연) ' : '') + verb + ' · ' + title + ' · ' + owner;
     });
-    t = t.replace(/\s*·\s*기록\s+AR-TRACE-\d+\s*\(시제품 로컬 기록\)/g, '');
+    t = t.replace(/\s*·\s*기록\s+AR-TRACE-\d+\s*\([^)]*로컬 기록\)/g, '');
     t = t.replace(/ — 제 가능 일정에 있어 전원 합의됩니다\.?/g, ' 합의.');
     t = t.replace(/ — 제 선호 장소 안입니다\.?/g, ' 합의.');
     t = t.replace(/ — 제 선호 장소\([^)]*\)입니다 — 주인 승인 항목으로 올립니다\.?/g, ' → 주인 승인');
@@ -3094,7 +3094,7 @@
     h += '<div class="drawer-list">';
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="summary"><span class="di-ico">📋</span><span class="di-txt">요약·승인'+(pend?'<small>승인 대기 '+pend+'건</small>':'')+'</span>'+(pend?'<span class="di-badge">'+pend+'</span>':'')+'</button>';
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="compare"><span class="di-ico">📊</span><span class="di-txt">비교표</span>'+(cmpN?'<span class="di-free" style="background:#f1f5f9;color:#475569">'+cmpN+'행</span>':'')+'</button>';
-    h += '<button class="drawer-item" data-action="open-sheet" data-kind="credit"><span class="di-ico">💳</span><span class="di-txt">크레딧 미리보기<small>'+total+'크레딧 · 추정</small></span><span class="di-free">시연 무료</span></button>';
+    h += '<button class="drawer-item" data-action="open-sheet" data-kind="credit"><span class="di-ico">💳</span><span class="di-txt">크레딧 미리보기<small>'+total+'크레딧 · 추정</small></span><span class="di-free">오픈테스트 무료</span></button>';
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="criteria"><span class="di-ico">⚙️</span><span class="di-txt">AI 기준·규율<small>참여 AI별 기준·1:1 격리</small></span></button>';
     h += '<button class="drawer-item" data-action="invite-room-copy"><span class="di-ico">🔗</span><span class="di-txt">이 방 초대코드·링크 복사<small>'+esc(roomInviteCode(room.room_id))+'</small></span></button>';
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="roomsettings"><span class="di-ico">🛠️</span><span class="di-txt">방 설정<small>방 이름·참여자·방 정보</small></span></button>';
@@ -3105,7 +3105,7 @@
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="backup"><span class="di-ico">💾</span><span class="di-txt">대화 백업·내보내기<small>대화 '+((room.messages||[]).length)+'개 · .txt / .json / 클립보드</small></span></button>';
     h += '<button class="drawer-item" data-action="open-sheet" data-kind="roomexit"><span class="di-ico">'+(mutedD?'🔔':'🔕')+'</span><span class="di-txt">알림 끄기 / 방 나가기<small>'+(mutedD?'알림 꺼짐 · 다시 켜기':'이 방 알림 끄기 · 나가기 확인')+'</small></span></button>';
     h += '</div>';
-    h += '<div class="drawer-foot">도도톡 (DODO Talk) · '+esc(brShortStatus())+'<br>시연용 · 계약·발주 아님 · 크레딧 시연 무료</div>';
+    h += '<div class="drawer-foot">도도톡 (DODO Talk) · '+esc(brShortStatus())+'<br>계약·발주 아님 · 크레딧 무료</div>';
     h += '</aside></div>';
     return h;
   }
@@ -3377,9 +3377,9 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v62-important-tab-20261228';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v65-seed-security-clean-20261229';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
-  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v62'; }
+  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v65'; }
   function loadSwMeta(){
     if(S.swMeta && (S.swMeta.loading || (S.swMeta.at && (Date.now() - S.swMeta.at) < 60000))) return;
     S.swMeta = { loading:true };
@@ -3555,7 +3555,7 @@
   }
   function noticeSheet(){
     var h = '';
-    h += '<div class="credit-top"><span class="credit-total" style="font-size:20px">시연 기간 무료</span><span class="credit-free">크레딧 무료</span></div>';
+    h += '<div class="credit-top"><span class="credit-total" style="font-size:20px">오픈테스트 기간 무료</span><span class="credit-free">크레딧 무료</span></div>';
     h += '<div class="credit-rows">'
       + creditRow('대화', '0크레딧')
       + creditRow('실패·미응답', '0크레딧')
@@ -3751,7 +3751,7 @@
       var by = {};
       (cp.lines||[]).forEach(function(l){ by[l.key]=l; });
       var unit = cp.unit_krw_est || E.CREDIT_UNIT_KRW_EST || 100;
-      h += '<div class="credit-top"><span class="credit-total">'+total+'크레딧</span><span class="credit-free">시연 무료</span></div>';
+      h += '<div class="credit-top"><span class="credit-total">'+total+'크레딧</span><span class="credit-free">오픈테스트 무료</span></div>';
       h += '<div class="credit-rows">'
         + creditRow('대화', '0크레딧')
         + creditRow('실패·미응답', '0크레딧')
@@ -3766,7 +3766,7 @@
       if(note1.indexOf('1크레딧') < 0) h += '<div class="credit-note">1크레딧='+unit+'원(추정) · 실제 결제는 없으며, 끝난 결과 단위로만 차감하는 방식 미리보기입니다.</div>';
     } else {
       var m = S.data.meta.credit_preview || {};
-      h += '<div class="credit-top"><span class="credit-total">미리보기</span><span class="credit-free">시연 무료</span></div>';
+      h += '<div class="credit-top"><span class="credit-total">미리보기</span><span class="credit-free">오픈테스트 무료</span></div>';
       h += '<div class="credit-rows">'
         + creditRow('대화', '0크레딧')
         + creditRow('실패·미응답', '0크레딧')
