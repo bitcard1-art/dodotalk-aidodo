@@ -382,6 +382,10 @@
   .ai-approval .aia-btn{border:0;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:800;cursor:pointer}
   .ai-approval .aia-btn.ok{background:#10b981;color:#fff}
   .ai-approval .aia-btn.no{background:#fee2e2;color:#b91c1c}
+  .ai-approval.mydodo{background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:5px 7px}
+  .mydodo-badges{margin-top:3px}
+  .mydodo-rec{display:inline-block;font-size:10.5px;font-weight:800;color:#166534;background:#dcfce7;border-radius:7px;padding:2px 6px;line-height:1.35;word-break:break-all}
+  .mydodo-only{display:inline-block;font-size:10.5px;font-weight:700;color:#64748b;background:#f1f5f9;border-radius:7px;padding:2px 6px;line-height:1.35}
   .chat-composer{flex:0 0 auto;background:#fff;border-top:1px solid #eef0f3;padding:8px 12px calc(8px + env(safe-area-inset-bottom));min-width:0}
   .tool-chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:0 0 6px;min-width:0}
   .tool-chips::-webkit-scrollbar{display:none}
@@ -907,7 +911,7 @@
       created_at: ts || msg.created_at || nowKst()
     };
     /* 실시간 공유 타임라인 메타 — 있을 때만 보존(sender_type·is_auto·승인 상태·서버 메시지 id 등) */
-    ['sender_type','sender_label','sender_name','is_auto','viewer_side','mine','panc_card_id','needs_approval','approval_label','approval_status','approval_decided_at','approval_decided_by','server_msg_id','server_seq','client_msg_id','br_sid','br_kind','br_engine','br_side','reply_to'].forEach(function(k){
+    ['sender_type','sender_label','sender_name','is_auto','viewer_side','mine','panc_card_id','needs_approval','approval_label','approval_status','approval_decided_at','approval_decided_by','server_msg_id','server_seq','client_msg_id','br_sid','br_kind','br_engine','br_side','reply_to','br_meta'].forEach(function(k){
       if(msg[k] !== undefined) m[k] = msg[k];
     });
     room.messages.push(m);
@@ -2663,7 +2667,7 @@
     if(msg.generator==='panc') return '<span class="gen-tag live">실제 AI 응답</span>';
     if(msg.generator==='boardroom') return '<span class="gen-tag live">실제 AI 응답</span>';
     if(msg.generator==='boardroom_fb') return '<span class="gen-tag demo">규칙 응답(폴백)</span>';
-    if(msg.generator==='local') return '<span class="gen-tag demo">' + ((S.room && S.room.ext_talk) ? '안내 응답' : '오프라인 시연') + '</span>';
+    if(msg.generator==='local') return '<span class="gen-tag demo">' + ((S.room && S.room.ext_talk) ? '안내 응답' : '지연 안내(기록 없음)') + '</span>';
     if(msg.generator==='share' && msg.is_auto) return '<span class="gen-tag demo">자동 조율</span>';
     return '';
   }
@@ -2738,11 +2742,51 @@
     }
     var rq = msg.reply_to;
     var quoteHtml = (rq && (rq.name || rq.quote)) ? '<div class="bub-quote"><b>↩ '+esc(rq.name||'')+'</b><span>'+esc(rq.quote||'')+'</span></div>' : '';
+    /* 2026-12-29 — 정직 배지: 도구가 실제로 돌려준 접수 가안·승인 요청이 있으면 '기록됨', 아니면 '안내만' */
+    var brMeta = msg.br_meta && typeof msg.br_meta === 'object' ? msg.br_meta : null;
+    var recBadge = '';
+    if(!isHuman){
+      var recs = (brMeta && Array.isArray(brMeta.receipts)) ? brMeta.receipts : [];
+      var aps = (brMeta && Array.isArray(brMeta.approvals)) ? brMeta.approvals : [];
+      if(recs.length || aps.length){
+        var rbits = [];
+        if(recs.length) rbits.push('접수 가안 ' + recs.join(', '));
+        if(aps.length) rbits.push('승인 요청 ' + aps.map(function(a){ return a.approval_id; }).join(', '));
+        recBadge = '<span class="mydodo-rec" title="도구가 실제로 돌려준 dry-run 기록입니다. 실제 저장·발신·계약은 없습니다.">기록됨 · ' + esc(rbits.join(' · ')) + ' (dry-run)</span>';
+      } else if(msg.generator === 'boardroom'){
+        recBadge = '<span class="mydodo-only" title="이 답변은 저장된 접수·승인 기록을 만들지 않았습니다.">안내만 · 저장된 기록 없음</span>';
+      } else if(msg.generator === 'local'){
+        recBadge = '<span class="mydodo-only">기록 없음</span>';
+      }
+    }
+    /* 2026-12-29 — 마이도도 2단계 승인 카드: APR-DRY-… 승인 대기 → 클릭형 [승인]/[반려] (관리자 세션 전용 응답에만 meta 있음) */
+    var aprCard = '';
+    if(!isHuman && brMeta && Array.isArray(brMeta.approvals) && brMeta.approvals.length){
+      brMeta.approvals.forEach(function(a){
+        if(!a || !a.approval_id) return;
+        var ast = mydodoAprGet(a.approval_id, a.approval_status);
+        if(ast === 'pending'){
+          aprCard += '<div class="ai-approval mydodo"><span>승인 대기 ' + esc(a.approval_id) + '</span>'
+            + '<button class="aia-btn ok" data-action="mydodo-approve" data-aid="' + esc(a.approval_id) + '">승인</button>'
+            + '<button class="aia-btn no" data-action="mydodo-reject" data-aid="' + esc(a.approval_id) + '">반려</button></div>';
+        } else if(ast === 'approved'){
+          aprCard += '<div class="ai-approval mydodo done">✓ 승인 완료 · 실행 대기 · ' + esc(a.approval_id) + '</div>';
+        } else if(ast === 'executed'){
+          aprCard += '<div class="ai-approval mydodo done">✓ 승인 완료 · 실행(가안) 기록됨 · ' + esc(a.approval_id) + '</div>';
+        } else if(ast === 'rejected'){
+          aprCard += '<div class="ai-approval mydodo rej">✕ 반려됨 · ' + esc(a.approval_id) + '</div>';
+        } else {
+          aprCard += '<div class="ai-approval mydodo">' + esc(a.approval_id) + ' · ' + esc(ast) + '</div>';
+        }
+      });
+    }
     var core = '<div class="mcol">'
       + '<div class="meta">'+meta+'</div>'
       + '<div class="bub" title="'+esc(tip)+'">'+quoteHtml+hlText(text, q)+'</div>'
+      + (recBadge ? '<div class="mydodo-badges">' + recBadge + '</div>' : '')
       + (ts ? '<div class="mtime">'+esc(ts)+'</div>' : '')
       + apr
+      + aprCard
       + '</div>';
     var rightSide = (isHuman && !otherHuman) || (!isHuman && aiMine);
     if(!av) return '<div class="msg '+side+cur+'" data-seq="'+esc(msg.seq)+'">'+core+'</div>';
@@ -2779,12 +2823,12 @@
       if(room.last_gen === 'boardroom') return {cls:'live', label:'● 실제 AI', tip:'의장실 AI(관리자 세션) — 본부장 회의실 스레드에서 ' + pc.owner_name + ' 등이 이영도 의장님을 알고 답하고 있습니다.'};
       if(room.last_gen === 'boardroom_fb') return {cls:'demo', label:'● 규칙 응답', tip:'의장실 AI가 Gemini 없이 규칙 기반(폴백)으로 답했습니다.'};
       if(room.last_gen === 'panc') return {cls:'live', label:'● 실제 AI', tip:'판크 ' + pc.owner_name + ' 명함 AI의 실제 응답을 받고 있습니다.'};
-      if(room.last_gen === 'local') return {cls:'demo', label:'● 오프라인 시연', tip:'연결이 지금은 제한되어(' + (room.last_gen_reason||'연결 제한') + ') 시연 응답으로 답하고 있습니다.'};
+      if(room.last_gen === 'local') return {cls:'demo', label:'● 응답 지연 안내', tip:'AI 응답이 지금은 지연되어(' + (room.last_gen_reason||'연결 제한') + ') 정직 안내만 보여 드렸습니다. 다시 말씀해 주시면 다시 시도합니다.'};
       return {cls:'idle', label:'● 의장실 AI', tip:'메시지를 보내면 의장실 AI(관리자 세션)가 이영도 의장님을 알고 ' + pc.owner_name + ' 등 본부장으로 답합니다.'};
     }
     if(room.last_gen === 'panc') return {cls:'live', label:'● 실제 AI', tip:'판크 ' + pc.owner_name + ' 명함 AI의 실제 응답을 받고 있습니다.'};
-    if(room.last_gen === 'local') return {cls:'demo', label:'● 오프라인 시연', tip:'판크 AI 연결이 지금은 제한되어(' + (room.last_gen_reason||'연결 제한') + ') 시연 응답으로 답하고 있습니다.'};
-    if(cps.length === 1 && pc.panc_card_id) return {cls:'idle', label:'● 판크 AI', tip:'메시지를 보내면 판크 ' + pc.owner_name + ' 명함 AI가 실제로 답합니다. 연결이 제한되면 오프라인 시연 응답으로 답합니다.'};
+    if(room.last_gen === 'local') return {cls:'demo', label:'● 응답 지연 안내', tip:'판크 AI 응답이 지금은 지연되어(' + (room.last_gen_reason||'연결 제한') + ') 정직 안내만 보여 드렸습니다. 다시 말씀해 주시면 다시 시도합니다.'};
+    if(cps.length === 1 && pc.panc_card_id) return {cls:'idle', label:'● 판크 AI', tip:'메시지를 보내면 판크 ' + pc.owner_name + ' 명함 AI가 실제로 답합니다. 연결이 제한되면 지연 안내를 보여 드립니다.'};
     return {cls:'idle', label:'● 시연', tip:'오프라인 시연 응답으로 답합니다.'};
   }
   function updateConnPill(){
@@ -4258,6 +4302,13 @@
     return '문의 남겨 주셔서 감사합니다. 내용 확인해서 담당 팀과 함께 정리해 드릴게요. 품목과 수량, 희망 조건을 조금 더 알려 주시겠어요?';
   }
   var replyBusy = {}, replyQueue = {}, replyAgent = {}, degradedUntil = {};
+  /* 2026-12-29 — 마이도도 2단계 승인 카드 상태(APR-DRY-… → pending|approved|rejected|executed)를 브라우저에 보존 */
+  var MYDODO_APR_KEY = 'aidodo_mydodo_apr_v1';
+  var mydodoAprState = (function(){ try{ return JSON.parse(localStorage.getItem(MYDODO_APR_KEY)||'{}')||{}; }catch(e){ return {}; } })();
+  function mydodoAprGet(aid, fallback){ return mydodoAprState[aid] || fallback || 'pending'; }
+  function mydodoAprSet(aid, st){ if(!aid) return; mydodoAprState[aid] = st; try{ localStorage.setItem(MYDODO_APR_KEY, JSON.stringify(mydodoAprState)); }catch(e){} }
+  /* 응답이 지연·제한으로 막혔을 때의 정직 안내 — 지어낸 시연 문구(거짓 전제 긍정·무관한 답) 대신 */
+  function honestDelayReply(){ return '지금 응답이 잠시 지연되어 확인하지 못했어요. 다시 말씀해 주세요.'; }
   function localReply(agent, text){
     var t = String(text||'');
     var c = agent.criteria || {};
@@ -4467,8 +4518,9 @@
   function brLocalFinish(rid, responder, txt, reason){
     try{
       var rm = findRoom(S.state, rid); if(!rm || !responder) return;
+      /* 2026-12-29 — 지연·실패 폴백은 지어낸 시연 답 대신 정직 안내만 남긴다(거짓 전제 긍정·무관한 답·자기소개 반복 제거) */
       var m = pushMsg(rm, { speaker_kind:'agent', agent_id: responder.internal_agent_id, badge: rm.ext_talk ? 'AI 비서' : '상대 내부 AI',
-        owner_name: responder.owner_name, text: rm.ext_talk ? externalLocalReply(responder, txt) : localReply(responder, txt), generator:'local' });
+        owner_name: responder.owner_name, text: honestDelayReply(), generator:'local' });
       rm.last_gen = 'local'; rm.last_gen_reason = reason || null;
       rm.last_read_seq = rm.msg_seq || 0;
       saveStore();
@@ -4500,7 +4552,7 @@
           for(var k=0;k<ags.length;k++){ if(ags[k].owner_name === m.speaker_name){ aid = ags[k].internal_agent_id; break; } }
         }
         if(!aid) aid = 'br_' + (m.speaker_key || 'head');
-        var im = pushMsg(rm, { speaker_kind:'agent', agent_id: aid, badge:'상대 내부 AI', owner_name: m.speaker_name, text: m.body, generator: gen });
+        var im = pushMsg(rm, { speaker_kind:'agent', agent_id: aid, badge:'상대 내부 AI', owner_name: m.speaker_name, text: m.body, generator: gen, br_meta: m.meta || undefined });
         shareAfterLocalAi(rm, im, { owner_name: m.speaker_name, internal_agent_id: aid });
       });
       rm.last_gen = gen;
@@ -4677,6 +4729,9 @@
         }
         var rpM = brServerReply(sm);
         if(rpM && !lm.reply_to){ lm.reply_to = rpM; changed++; }
+        /* 2026-12-29 — 서버 메시지 meta(도구 기록·접수번호·승인번호)를 보존해야 승인 카드·기록 배지가 새로고침 뒤에도 남는다 */
+        var smMeta = (sm.meta && typeof sm.meta === 'object') ? sm.meta : null;
+        if(smMeta && JSON.stringify(lm.br_meta || null) !== JSON.stringify(smMeta)){ lm.br_meta = smMeta; changed++; }
         out.push({ msg: lm, at: lm.created_at || at, si: si, li: hit });
       } else {
         var ag = isChair ? null : brAgentByOwnerName(sm.speaker_name);
@@ -4694,6 +4749,7 @@
           mine: isChair ? true : undefined,
           br_sid: sm.id, br_kind: sm.kind || null, br_engine: sm.engine || null,
           br_side: sm.side || (isChair ? 'right' : 'left'),
+          br_meta: (sm.meta && typeof sm.meta === 'object') ? sm.meta : undefined,
           reply_to: rpN || undefined
         });
         out.push({ msg: m, at: at, si: si, li: -1 });
@@ -4736,6 +4792,22 @@
   var brPullInFlight = {};
   var brBootPromise = null;
   var brBootPulled = {};
+  /* 2026-12-29 — 마이도도 승인 카드 상태를 서버 정본과 동기화(15초 캐시). 관리자 세션 전용 경로다. */
+  var mydodoAprSyncAt = 0;
+  function mydodoSyncApr(){
+    if(!(S.br && S.br.available)) return;
+    if(Date.now() - mydodoAprSyncAt < 15000) return;
+    mydodoAprSyncAt = Date.now();
+    brFetch('/mydodo/approvals', { timeout: 15000 }).then(function(r){
+      if(!(r && r.ok && r.json && r.json.ok && Array.isArray(r.json.approvals))) return;
+      var changed = false;
+      r.json.approvals.forEach(function(a){
+        if(!a || !a.approval_id || !a.status) return;
+        if(mydodoAprState[a.approval_id] !== a.status){ mydodoAprSet(a.approval_id, a.status); changed = true; }
+      });
+      if(changed){ try{ if(S.room){ S.room = buildRoomDetail(S.state, S.room.room_id); renderRoom(); } }catch(e){} }
+    }).catch(function(){});
+  }
   function brPullRoom(rid){
     if(!S.br || !S.br.available) return Promise.resolve(false);
     var room = findRoom(S.state, rid); if(!room) return Promise.resolve(false);
@@ -4784,6 +4856,7 @@
       allMsgs.sort(function(a, b){ return String(a.created_at || '').localeCompare(String(b.created_at || '')); });
       var changed = brMergeServerMessages(rm, allMsgs);
       var viewing = !!(S.room && S.room.room_id === rid);
+      try{ mydodoSyncApr(); }catch(e){}
       /* 서버에서 받아온 기존 대화는 새 알림이 아니다 — 안읽음으로 쌓지 않는다 */
       rm.last_read_seq = rm.msg_seq || 0;
       var newestJ = list[list.length - 1];
@@ -4869,28 +4942,49 @@
       brLocalFinish(rid, responder, txt, reason);
       brPumpQueue(rid);
     }
-    brResolveThread(detail, directOpts).then(function(found){
-      if(found && found.id){
-        var postBody = { body: wireTxt };
-        if(targetHead){ postBody.reply_to_name = targetHead.name; postBody.target_speaker = targetHead.key; }
-        return brFetch('/threads/' + encodeURIComponent(found.id) + '/messages', { method:'POST', body: postBody, timeout: 90000 }).then(function(r){
-          if(r.status === 404 && r.json && r.json.error === 'thread_not_found'){
-            var map = brLoadMap(); delete map[mapKey]; brSaveMap();
-            return brCreateThreadForRoom(detail, title, body, createOpts);
-          }
-          if(r.ok && r.json && r.json.ok){
-            return { ok:true, replies: r.json.replies || [], engine: r.json.engine || 'fallback' };
-          }
-          return { ok:false, error: (r.json && r.json.error) || ('http_' + r.status), status: r.status };
-        });
-      }
-      /* 목록 조회 실패(네트워크·5xx)를 '스레드 없음'으로 오인해 새 스레드를 만들면 대화가 갈라진다 — 이번엔 포기하고 다음 시도에서 이어간다 */
-      if(found && found.error){ return { ok:false, error:'thread_lookup_failed', status:0 }; }
-      return brCreateThreadForRoom(detail, title, body, createOpts);
-    }).then(function(res){
-      if(res && res.ok){ brAppendReplies(rid, detail, res.replies, res.engine, responder, txt); }
-      else { fail((res && res.error) || '연결 실패', res && res.status); }
-    }).catch(function(){ fail('네트워크 오류'); });
+    /* 2026-12-29 — 연속 질문 중 일시 오류(429·5xx·네트워크)로 대화가 끊기지 않게 1.5초→3초 백오프로 두 번 다시 보낸다 */
+    var brTries = 0;
+    function attemptSend(){
+      brResolveThread(detail, directOpts).then(function(found){
+        if(found && found.id){
+          var postBody = { body: wireTxt };
+          if(targetHead){ postBody.reply_to_name = targetHead.name; postBody.target_speaker = targetHead.key; }
+          return brFetch('/threads/' + encodeURIComponent(found.id) + '/messages', { method:'POST', body: postBody, timeout: 90000 }).then(function(r){
+            if(r.status === 404 && r.json && r.json.error === 'thread_not_found'){
+              var map = brLoadMap(); delete map[mapKey]; brSaveMap();
+              return brCreateThreadForRoom(detail, title, body, createOpts);
+            }
+            if(r.ok && r.json && r.json.ok){
+              return { ok:true, replies: r.json.replies || [], engine: r.json.engine || 'fallback' };
+            }
+            return { ok:false, error: (r.json && r.json.error) || ('http_' + r.status), status: r.status };
+          });
+        }
+        /* 목록 조회 실패(네트워크·5xx)를 '스레드 없음'으로 오인해 새 스레드를 만들면 대화가 갈라진다 — 이번엔 포기하고 다음 시도에서 이어간다 */
+        if(found && found.error){ return { ok:false, error:'thread_lookup_failed', status:0 }; }
+        return brCreateThreadForRoom(detail, title, body, createOpts);
+      }).then(function(res){
+        if(res && res.ok){ brAppendReplies(rid, detail, res.replies, res.engine, responder, txt); return; }
+        var st = res && res.status;
+        var transient = !st || st === 429 || st >= 500;
+        if(transient && brTries < 2){
+          brTries += 1;
+          try{ if(S.room && S.room.room_id === rid) showTyping(responder.owner_name, responder.internal_agent_id); }catch(e){}
+          setTimeout(attemptSend, 1500 * brTries);
+          return;
+        }
+        fail((res && res.error) || '연결 실패', st);
+      }).catch(function(){
+        if(brTries < 2){
+          brTries += 1;
+          try{ if(S.room && S.room.room_id === rid) showTyping(responder.owner_name, responder.internal_agent_id); }catch(e){}
+          setTimeout(attemptSend, 1500 * brTries);
+          return;
+        }
+        fail('네트워크 오류');
+      });
+    }
+    attemptSend();
   }
   function requestReply(rid, txt, replyCtx){
     if(replyBusy[rid]){
@@ -4946,14 +5040,10 @@
       var q = replyQueue[rid];
       if(q && q.length){ var nextItem2 = q.shift(); if(!q.length) delete replyQueue[rid]; var nxt2 = (nextItem2 && typeof nextItem2 === 'object') ? nextItem2 : { txt: nextItem2, replyCtx: null }; requestReply(rid, nxt2.txt, nxt2.replyCtx); }
     }
-    function fallback(reason){ finish(room.ext_talk ? externalLocalReply(responder, txt) : localReply(responder, txt), 'local', reason); }
+    function fallback(reason, demo){ finish((demo && !room.ext_talk) ? localReply(responder, txt) : honestDelayReply(), 'local', reason); }
     if(!usePanc){
       var why0 = responder.panc_card_id ? null : '판크 명함 미확인';
-      setTimeout(function(){ fallback(why0 || '그룹 방 시연'); }, 350);
-      return;
-    }
-    if(degradedUntil[rid] && Date.now() < degradedUntil[rid]){
-      setTimeout(function(){ fallback('연결 제한 시간 중'); }, 250);
+      setTimeout(function(){ fallback(why0 || '그룹 방 시연', true); }, 350);
       return;
     }
     if(!room.panc_session_key){
@@ -4961,7 +5051,7 @@
       saveStore();
     }
     var ctl = null, to = null;
-    var retried = 0; /* 서버 앞단 502·네트워크 순단만 1번 재시도(판크 응답 JSON이 없는 경우) */
+    var retried = 0; /* 2026-12-29 — 일시 오류(429·5xx·네트워크·타임아웃)는 1.2초→2.4초 백오프로 두 번 다시 시도 */
     var pancMessage = txt;
     function attempt(){
       try{
@@ -4980,21 +5070,21 @@
             finish(String(j.reply).slice(0, 1200), 'panc', null);
             return;
           }
-          if(!j && retried < 1){ retried += 1; setTimeout(attempt, 1000); return; }
+          var transient = !j || r.status === 429 || r.status >= 500;
+          if(transient && retried < 2){ retried += 1; setTimeout(attempt, 1200 * retried); return; }
           var code = (j && (j.error || '')) || ('http_' + r.status);
           var det = (j && j.detail) || '';
           var why = code === 'rate_limited' ? '요청이 잠시 몰림' : code === 'panc_human_check' ? '사람 확인 요청' : (det || code);
-          degradedUntil[rid] = Date.now() + 30000;
           fallback(why);
         }).catch(function(err){
           if(to) clearTimeout(to);
-          if(err && err.name === 'AbortError'){ degradedUntil[rid] = Date.now() + 30000; fallback('응답 시간 초과'); return; }
-          if(retried < 1){ retried += 1; setTimeout(attempt, 1000); return; }
-          degradedUntil[rid] = Date.now() + 30000; fallback('네트워크 연결 실패');
+          if(retried < 2){ retried += 1; setTimeout(attempt, 1200 * retried); return; }
+          fallback((err && err.name === 'AbortError') ? '응답 시간 초과' : '네트워크 연결 실패');
         });
       }catch(e){
         if(to) clearTimeout(to);
-        degradedUntil[rid] = Date.now() + 30000; fallback('연결 실패');
+        if(retried < 2){ retried += 1; setTimeout(attempt, 1200 * retried); return; }
+        fallback('연결 실패');
       }
     }
     if(room.ext_talk){
@@ -5581,6 +5671,34 @@
           toast(errA === 'already_decided' ? '이미 처리됐습니다 — 새로고침합니다' : ('승인 처리 실패: ' + errA));
           if(r.json && r.json.error === 'already_decided'){ pollShareRoom(rmA.room_id); }
         }
+      });
+      return;
+    }
+    /* 2026-12-29 — 마이도도 v2 2단계 승인 카드: [승인]/[반려] → /v1/admin/boardroom/mydodo/approvals/:aid/decide (+ 승인 뒤 execute) */
+    if(act==='mydodo-approve' || act==='mydodo-reject'){
+      var aidM = t.getAttribute('data-aid');
+      if(!aidM) return;
+      if(!(S.br && S.br.available)){ toast('관리자(의장) 로그인이 필요합니다'); return; }
+      if(t && 'disabled' in t) t.disabled = true;
+      var decM = (act==='mydodo-approve') ? 'approve' : 'reject';
+      brFetch('/mydodo/approvals/' + encodeURIComponent(aidM) + '/decide', { method:'POST', body:{ decision: decM, by:'의장' }, timeout: 20000 }).then(function(r){
+        if(!(r && r.ok && r.json && r.json.ok)){
+          toast('승인 처리 실패: ' + ((r && r.json && r.json.error) || ('http_' + (r && r.status))));
+          return null;
+        }
+        var stM = (r.json.approval && r.json.approval.status) || (decM === 'approve' ? 'approved' : 'rejected');
+        mydodoAprSet(aidM, stM);
+        if(decM === 'approve'){
+          return brFetch('/mydodo/approvals/' + encodeURIComponent(aidM) + '/execute', { method:'POST', body:{}, timeout: 20000 }).then(function(er){
+            if(er && er.ok && er.json && er.json.executed){ mydodoAprSet(aidM, 'executed'); toast('승인 · 실행(가안) 기록 완료'); }
+            else { toast('승인됨 — 실행 보류: ' + ((er && er.json && er.json.error) || 'blocked')); }
+            return true;
+          });
+        }
+        toast('반려했습니다');
+        return true;
+      }).catch(function(){ toast('승인 처리 실패: 네트워크 오류'); }).then(function(){
+        try{ if(S.room){ S.room = buildRoomDetail(S.state, S.room.room_id); S.scrollBottom = true; renderRoom(); } }catch(e){}
       });
       return;
     }

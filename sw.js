@@ -1,5 +1,8 @@
 /* 도도톡 (DODO Talk) 서비스 워커 — 앱 설치 조건용 최소 워커.
    네트워크 우선: 캐시로 옛 화면이 남지 않게 요청을 가로채지 않는다.
+   v64: (2026-12-29) 마이도도 v2 2단계 10문 테스트 결함 5건 — ① 응답 지연/오류 시 즉시 시연 폴백 대신 백오프 재시도 + 정직 안내("지금 응답이 잠시 지연되어 확인하지 못했어요. 다시 말씀해 주세요.")
+       ② 승인 카드 UI(APR-DRY-… [승인]/[반려] → /v1/admin/boardroom/mydodo/approvals/:aid/decide + execute)
+       ③ 응답 배지 — 도구가 돌려준 접수 가안·승인 요청이 있으면 '기록됨 … (dry-run)', 없으면 '안내만 · 저장된 기록 없음'.
    v63: (2026-12-29) 폴백 응답(localReply)에서 내부 예산 상한(budget_cap_krw) 노출 버그 수정 — 마이도도 v2 P0-2.
    v62: 하단 4탭 [친구 | 채팅 | 🚨 중요 | 판크] — '중요' 전용 탭 신설.
         · 섹션 A 의장 승인 대기: 어드민 #approvals 와 같은 정본 API GET /v1/admin/approvals?status=pending (관리자 SSO 쿠키) →
@@ -14,7 +17,7 @@
    v58: 빈 방 안내 문구(#chatEmpty — 하얀 공백 방지) + 친구 탭 그룹 빠른 버튼을 preset_id 기준으로 정확히 열기(본부장 13명 ↔ 지인 시연 혼동 방지).
    v57: 외부 직통 상담방 딥링크 ?talk=d2 — 도도톡 메인 목록 건너뛰고 유진서 본부장 1:1 상담방 직행,
         첫 인사·헤드라인·연결 배지·판크 창구 프롬프트를 바이어 눈높이(내부 용어 금지)로 전환 + layers_5(쉬운 우리말 카톡체) 전달. */
-var VERSION = 'dodotalk-v63-pancbase-budgetleak-fix-20261229';
+var VERSION = 'dodotalk-v64-mydodo-stage2-10q-fix-20261229';
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(
