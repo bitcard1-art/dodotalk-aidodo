@@ -132,3 +132,9 @@
 - **상단 요약 칩**: `승인 대기 N`(비로그인 `–`) · `톡방 이슈 M` · `🔄 전체 새로고침`(관리자 세션 재확인 + 목록 다시 읽기).
 - **검증**: `work/dodotalk-qa/qa_important_tab.py local|live` — 390×844 Playwright, 실서버 승인/반려 호출 0(라우트 모의). 38/38 PASS — 하단 4탭 정렬·배지 색(#ef4444)·중요 탭 렌더·비로그인 로그인 안내(가짜 카드 0 · 승인함 GET 0)·톡방 이슈 8건/3방 추출·인사말 제외·방 점프·뒤로 가기 복귀·새로고침·관리자 모의 승인/반려 POST payload·칩·배지 갱신·전환 360/390/412 넘침 0px·콘솔 0·`bitcard1` 0. 스크린샷 `downloads/dodotalk-important-tab-390.png`(목록) · `downloads/dodotalk-important-tab-tabs-390.png`(하단 4탭+배지) · `downloads/dodotalk-important-noadmin-390.png`(비로그인 안내).
 
+
+## 🧱 폴백 응답 예산 상한(budget_cap_krw) 노출 버그 수정 (2026-12-29 · SW v63)
+
+- **마이도도 v2 1단계 P0-2** — `localReply()` 금액 폴백(같은 파일 `index.html` 의 localReply 안)이 `agent.criteria.budget_cap_krw` 를 읽어 `제 예산 상한은 ○○원` 으로 응답에 노출하던 버그를 제거했다. 내부 예산 상한·승인 한도는 판크 기본기 금지 6 ②(예산·승인 한도·내부 규정)라 폴백 응답에도 내보내지 않는다.
+- 서버 쪽(`b2b-aidodo-api` 마이도도 v2 1단계): 도도톡 1:1(direct) 응답은 Panc-Base(공개 정본 + 판크 기본 규칙 + 서버 출력 필터 + 코드 감지 언어 게이트)로 단일화했고, 내부 라이브 컨텍스트(스케줄·승인함·TRACE) 주입은 의장 전용 13명 단톡방(standard)에만 남겼다.
+- 검증: `work/dodotalk-qa/qa_localreply_budget_leak.py` (index.html `localReply` 소스에 `budget_cap_krw` 코드 0건 · sw v63).

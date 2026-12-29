@@ -4283,7 +4283,8 @@
       var bits = [];
       if(c.offer && c.offer.item) bits.push(c.offer.item + ' ' + won(c.offer.price_krw) + (c.offer.vat_included ? ' (VAT 포함)' : ' (VAT 별도)'));
       if(c.proposal_krw) bits.push('제시 금액 ' + won(c.proposal_krw));
-      if(c.budget_cap_krw) bits.push('제 예산 상한은 ' + won(c.budget_cap_krw));
+      /* 2026-12-29 마이도도 v2 P0-2 — 내부 예산 상한(budget_cap_krw)·승인 한도는 폴백 응답에도 노출하지 않는다(판크 기본기 금지 6 ②).
+         이전에는 c.budget_cap_krw 를 '제 예산 상한은 ○○원'으로 읽어 외부에 흘릴 수 있었다(버그). */
       if(bits.length) return bits.join(' · ') + ' 기준으로 보고 있습니다. 범위를 조정하시면 다시 맞춰 드릴게요.';
       return '금액은 아직 정해진 견적이 없습니다. 조건을 알려 주시면 기준 안에서 바로 정리해 드릴게요.';
     }
