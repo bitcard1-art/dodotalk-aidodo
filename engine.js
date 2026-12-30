@@ -219,11 +219,18 @@
   var DATE_ISO_RE = /(20\d\d)[-./](\d{1,2})[-./](\d{1,2})/;
   var DATE_MD_RE = /(?<!\d)(\d{1,2})\s*(?:\/|월)\s*(\d{1,2})\s*일?/;
   var MONEY_RE = /(\d[\d,.]*)\s*(만|천)?\s*원/;
-  /* 2026-12-30 — 대화 중 협상·정정된 "분할 조건 합계" 금액을 예산 지시와 구분한다.
-     · "예산 100만 원"      → 예산 상한(budget)
-     · "합계 93만 원", "938,400원으로 정정", "총액 …" → 합의·정정 합계(total) — 비교표·승인 카드 금액(planAmount)을 갱신 */
-  var TOTAL_WORDS_RE = /(합계|총액|총\s*금액|총\s*합|최종\s*(?:금액|안|합계|가)|합의\s*(?:금액|가|합계|안)|정정|조정|인하|절감|재조정|분할\s*(?:조건|납품|합계|안))/;
+  /* 2026-12-30 v67 — 대화 중 협상·분할·정정 금액을 "하나의 최신 합의 합계"로 뽑는다.
+     · "예산 100만 원"                   → 예산 상한(budget)
+     · "합계 93만 원", "938,400원으로 맞춰줘" → 합의 합계(total)
+     · "800개 480원 + 1200개 462원"       → 수량×단가 계산 합계(total)
+     · AI 답장의 "총 938,400원" / "합계 …" → 합의 합계(total)
+     · 금액 후보가 섞여 모호하면 옛 금액을 붙이지 않고 needs_confirmation(금액 칩으로 재확인) */
+  var TOTAL_WORDS_RE = /(합계|총액|총\s*금액|총\s*합|최종|합의|결론|정정|조정|인하|절감|재조정|분할\s*(?:조건|납품|합계|안|로|은|는))/;
   var BUDGET_WORD_RE = /예산/;
+  var BUDGET_CUE_RE = /(예산|상한|한도)/;
+  var NEGOTIATION_CUE_RE = /(맞춰|맞추|하자|가자|할게|해\s*주|해줘|합시다|결정|확정|정정|조정|진행|분할|조율|합의|총액|합계|최종|결론|정리하면)/;
+  var QTY_UNIT_PAT = '(?:개|박스|건|장|세트|롤|포|개입|매|ea|pcs|통|병|캔)';
+  var SMALL_AMOUNT_KRW = 10000;
 
   function moneyMatches(text) {
     var out = [], re = /(\d[\d,.]*)\s*(만|천)?\s*원/g, m;
@@ -237,15 +244,157 @@
     }
     return out;
   }
-  function pickTotalAmount(t, monies) {
-    /* "합계 938,400원" / "총액 93만 원" 처럼 합계 키워드 바로 뒤 금액을 우선한다. */
-    var kw = t.match(/(?:합계|총액|총\s*금액|총\s*합|최종\s*금액|합의\s*금액)[^\d]{0,10}(\d[\d,.]*\s*(?:만|천)?\s*원)/);
-    if (kw) {
-      var kws = moneyMatches(kw[1]);
-      if (kws.length) return kws[0].amount;
+
+  /* "800개 480원" · "480원 800개" 같은 수량×단가 쌍을 찾는다(분할 합계 계산용). */
+  function lineItemPairs(text) {
+    var t = String(text || '');
+    var out = [], spans = [], m;
+    function overlaps(s, e) {
+      for (var i = 0; i < spans.length; i++) { if (s < spans[i][1] && e > spans[i][0]) return true; }
+      return false;
     }
-    /* "120만 원 → 93만 원으로 정정" 처럼 여러 금액이면 마지막 금액 = 최신 합의·정정 금액 */
-    return monies[monies.length - 1].amount;
+    function addPair(qtyRaw, upRaw, unitWord, index, end) {
+      var q = parseInt(String(qtyRaw).replace(/,/g, ''), 10);
+      var u = parseFloat(String(upRaw).replace(/,/g, ''));
+      if (!(q > 0) || !(u > 0)) return;
+      var mult = unitWord === '만' ? 10000 : unitWord === '천' ? 1000 : 1;
+      out.push({ qty: q, unit: Math.trunc(u * mult), total: Math.trunc(q * u * mult), index: index, end: end });
+      spans.push([index, end]);
+    }
+    var reQ = new RegExp('(\\d[\\d,]*)\\s*' + QTY_UNIT_PAT + '\\s*(?:은|는|이|가|을|를|도|당|씩)?\\s*(?:[×xX*@]\\s*)?(\\d[\\d,]*)\\s*(만|천)?\\s*원', 'g');
+    while ((m = reQ.exec(t))) addPair(m[1], m[2], m[3], m.index, m.index + m[0].length);
+    var reU = new RegExp('(\\d[\\d,]*)\\s*(만|천)?\\s*원\\s*(?:짜리|씩|당)?\\s*(?:[×xX*]\\s*)?(\\d[\\d,]*)\\s*' + QTY_UNIT_PAT, 'g');
+    while ((m = reU.exec(t))) {
+      if (overlaps(m.index, m.index + m[0].length)) continue;
+      addPair(m[3], m[1], m[2], m.index, m.index + m[0].length);
+    }
+    out.sort(function (a, b) { return a.index - b.index; });
+    return out;
+  }
+
+  function budgetInfo(t, monies) {
+    if (!BUDGET_CUE_RE.test(t) && !BUDGET_WORD_RE.test(t)) return null;
+    var m = t.match(/(?:예산|상한|한도)\s*(?:은|는|이|가|:|까지)?\s*[^\d]{0,8}(\d[\d,.]*\s*(?:만|천)?\s*원)/);
+    if (m) {
+      var ms = moneyMatches(m[1]);
+      if (ms.length) {
+        var idx = -1;
+        for (var i = 0; i < monies.length; i++) { if (monies[i].amount === ms[0].amount) { idx = monies[i].index; break; } }
+        return { amount: ms[0].amount, index: idx };
+      }
+    }
+    if (monies.length) return { amount: monies[0].amount, index: monies[0].index };
+    return null;
+  }
+
+  function directTotalAmount(t) {
+    var kw = '(?:합계|총액|총\\s*금액|총\\s*합|최종(?:적으로)?(?:\\s*(?:금액|안|합계|가|결론))?|합의(?:된)?(?:\\s*(?:금액|가|합계|안))?|결론|정리(?:하면|됩니다|돼요|해요|해)|다\\s*해서|모두\\s*해서|합쳐(?:서|지면)?|전체\\s*(?:금액|합계)|분할\\s*(?:로|은|는|조건|납품|합계|안)?|총(?!괄))';
+    var re = new RegExp(kw + '\\s*(?:은|는|이|가|:|·)?\\s*[^\\d]{0,12}(\\d[\\d,.]*\\s*(?:만|천)?\\s*원)');
+    var m = t.match(re);
+    if (m) {
+      var ms = moneyMatches(m[1]);
+      if (ms.length) return ms[0].amount;
+    }
+    return null;
+  }
+
+  function equationTotalAmount(t) {
+    var m = t.match(/(?:=|→|⇒|=>)\s*(?:총|합계|최종)?\s*[^\d]{0,8}(\d[\d,.]*\s*(?:만|천)?\s*원)/);
+    if (m) {
+      var ms = moneyMatches(m[1]);
+      if (ms.length) return ms[0].amount;
+    }
+    return null;
+  }
+
+  function analyzeAmountText(text, role) {
+    var t = String(text || '');
+    var res = { budget_value_krw: null, total_value_krw: null, total_status: null, candidates: [] };
+    if (!t) return res;
+    var monies = moneyMatches(t);
+    var pairs = lineItemPairs(t);
+    if (role === 'agent') {
+      /* AI 답장은 "합계/총액/총 …" 처럼 최종 금액임을 분명히 밝힌 경우만 카드 금액으로 쓴다(단가 나열 오인 방지). */
+      if (!monies.length) return res;
+      var aExplicit = directTotalAmount(t);
+      if (aExplicit === null) aExplicit = equationTotalAmount(t);
+      if (aExplicit !== null) { res.total_value_krw = aExplicit; res.total_status = 'confirmed'; }
+      return res;
+    }
+    var bInfo = budgetInfo(t, monies);
+    if (bInfo && bInfo.amount > 0) res.budget_value_krw = bInfo.amount;
+    if (!monies.length && !pairs.length) {
+      if (TOTAL_WORDS_RE.test(t)) res.total_status = 'needs_confirmation';
+      return res;
+    }
+    var explicit = directTotalAmount(t);
+    if (explicit === null) explicit = equationTotalAmount(t);
+    if (explicit === null && /(정정|조정|인하|절감|재조정)/.test(t) && monies.length) explicit = monies[monies.length - 1].amount;
+    if (explicit !== null && explicit > 0) {
+      res.total_value_krw = explicit; res.total_status = 'confirmed'; return res;
+    }
+    if (pairs.length >= 2) {
+      var sum = pairs.reduce(function (s, p) { return s + p.total; }, 0);
+      if (sum > 0) { res.total_value_krw = sum; res.total_status = 'confirmed'; return res; }
+    }
+    var others = monies.filter(function (m) {
+      if (bInfo && m.index === bInfo.index && m.amount === bInfo.amount) return false;
+      for (var i = 0; i < pairs.length; i++) { if (m.index >= pairs[i].index && m.end <= pairs[i].end) return false; }
+      return true;
+    });
+    var big = [];
+    others.forEach(function (m) { if (m.amount >= SMALL_AMOUNT_KRW && big.indexOf(m.amount) < 0) big.push(m.amount); });
+    var cue = NEGOTIATION_CUE_RE.test(t);
+    function bareAmountOnly(m) {
+      var rest = t.slice(0, m.index) + t.slice(m.end);
+      rest = rest.replace(/[\s,.;:()\[\]{}'"~!?·\-]/g, '').replace(/(으로|로|이요|입니다|이에요|예요|정도|까지|만|요)$/g, '');
+      return !rest || /^(약|네|응|그럼|자|이)$/.test(rest);
+    }
+    var bareOne = null;
+    if (big.length === 1) {
+      for (var bi = 0; bi < others.length; bi++) { if (others[bi].amount === big[0] && bareAmountOnly(others[bi])) { bareOne = big[0]; break; } }
+    }
+    if (big.length === 1 && (cue || bareOne !== null)) {
+      res.total_value_krw = big[0]; res.total_status = 'confirmed'; return res;
+    }
+    var cands = big.slice();
+    if (pairs.length === 1 && pairs[0].total >= SMALL_AMOUNT_KRW && cands.indexOf(pairs[0].total) < 0) cands.push(pairs[0].total);
+    if (big.length > 1 || (pairs.length === 1 && cue) || (cue && cands.length) || (monies.length > 1 && !bInfo && !pairs.length && others.length > 1)) {
+      res.total_status = 'needs_confirmation';
+      res.candidates = cands.slice(-4);
+      return res;
+    }
+    if (cue) { res.total_status = 'needs_confirmation'; res.candidates = cands.slice(-4); }
+    return res;
+  }
+
+  /* 대화 전체에서 가장 최신 예산 상한과 합의 합계를 찾는다.
+     · entries 는 {text, role:'human'|'agent'} 목록(사람 메시지 + 실제 AI 답장) 또는 문자열 메모 목록.
+     · AI 답장도 최종 합계를 밝히면 카드 금액이 즉시 따라온다. */
+  function extractNegotiation(entries, participants) {
+    var budgetVal = null, budgetLabel = null, totalVal = null, totalStatus = 'none';
+    var totalSource = null, candidates = [], totalLabel = null;
+    (entries || []).forEach(function (e) {
+      var text = (e && typeof e === 'object') ? e.text : e;
+      if (!text) return;
+      var role = (e && e.role === 'agent') ? 'agent' : 'human';
+      var a = analyzeAmountText(text, role);
+      if (a.budget_value_krw !== null && a.budget_value_krw !== undefined && a.budget_value_krw > 0) {
+        budgetVal = Number(a.budget_value_krw); budgetLabel = '예산 ' + won(budgetVal);
+      }
+      if (a.total_status === 'confirmed' && a.total_value_krw !== null) {
+        totalVal = Number(a.total_value_krw); totalStatus = 'confirmed'; totalSource = role;
+        candidates = []; totalLabel = '합의 합계 ' + won(totalVal);
+      } else if (a.total_status === 'needs_confirmation') {
+        totalVal = null; totalStatus = 'needs_confirmation'; totalSource = role;
+        candidates = (a.candidates || []).slice(); totalLabel = '최신 금액 확인 필요';
+      }
+    });
+    return {
+      budget_value_krw: budgetVal, total_value_krw: totalVal, total_status: totalStatus,
+      total_candidates: candidates, total_source: totalSource,
+      budget_label: budgetLabel, total_label: totalLabel
+    };
   }
 
   function placeTokensOf(participants) {
@@ -266,16 +415,8 @@
     var t = String(text || '').trim();
     if (!t) return null;
     /* 한 문장에 "예산 100만 원, 합계 938,400원" 처럼 둘 다 오면 둘 다 담아 둔다(예산 상한은 유지 + 합계는 금액 갱신). */
-    var monies = moneyMatches(t);
-    var budgetAmt = null, totalAmt = null;
-    if (monies.length) {
-      var hasBudget = BUDGET_WORD_RE.test(t);
-      var hasTotal = TOTAL_WORDS_RE.test(t);
-      if (hasTotal) totalAmt = pickTotalAmount(t, monies);
-      if (hasBudget) budgetAmt = monies[0].amount;
-      if (!hasBudget && !hasTotal) budgetAmt = monies[0].amount;
-      else if (!hasBudget && hasTotal && /예산/.test(t) === false && /(상한|한도)/.test(t)) budgetAmt = monies[0].amount;
-    }
+    var a = analyzeAmountText(t, 'human');
+    var budgetAmt = a.budget_value_krw, totalAmt = a.total_value_krw;
     var extra = {};
     if (budgetAmt !== null) extra.budget_value_krw = budgetAmt;
     if (totalAmt !== null) extra.total_value_krw = totalAmt;
@@ -397,6 +538,9 @@
         : ((directive && directive.kind === 'total') ? Number(directive.value) : null));
     if (budgetVal !== null && !(budgetVal > 0)) budgetVal = null;
     if (totalVal !== null && !(totalVal > 0)) totalVal = null;
+    var totalStatus = (opts && opts.total_status) ? opts.total_status : (totalVal !== null ? 'confirmed' : 'none');
+    var totalCandidates = (opts && opts.total_candidates) ? opts.total_candidates.slice() : [];
+    var amountUnclear = (totalStatus === 'needs_confirmation');
 
     if (budgetVal !== null) {
       participants = participants.map(function (p) { return JSON.parse(JSON.stringify(p)); });
@@ -635,6 +779,17 @@
       planAmount = totalVal;
       amountSource = 'negotiated';
     }
+    /* 금액이 모호하면 옛 제안 금액을 그대로 붙이지 않고 "최신 금액 확인 필요"로 세운다. */
+    if (amountUnclear) {
+      planAmount = null;
+      amountSource = 'unconfirmed';
+      var candTxt = totalCandidates.length ? (' 금액 후보: ' + totalCandidates.map(won).join(' · ')) : '';
+      conflicts.push({
+        kind: 'amount_unconfirmed', title: '최신 금액 확인 필요',
+        detail: '대화에 금액이 섞여 있어 옛 금액을 붙이지 않았습니다.' + candTxt + ' — 최신 합의 합계를 골라 다시 맞춰 주세요.',
+        owner_agent_id: null, owner_name: '금액 확인'
+      });
+    }
 
     if (budgetVal !== null && planAmount !== null && planAmount > budgetVal) {
       conflicts.push({
@@ -701,7 +856,12 @@
     } else {
       var pp = participants.filter(function (p) { return p.criteria.per_person_cap_krw; })
         .map(function (p) { return [p, p.criteria.per_person_cap_krw]; });
-      if (pp.length) {
+      if (amountUnclear) {
+        items.push({
+          key: 'budget', label: '금액·예산', value: '최신 금액 확인 필요', state: 'conflict',
+          note: totalCandidates.length ? ('금액 후보 ' + totalCandidates.map(won).join(' · ') + ' — 카드에서 최신 합계를 선택') : '대화에서 최신 합의 합계를 확인해 주세요'
+        });
+      } else if (pp.length) {
         var strict2 = pp.reduce(function (m, x) { return x[1] < m[1] ? x : m; }, pp[0]);
         items.push({
           key: 'budget', label: '1인당 예산', value: won(strict2[1]) + ' 이하', state: 'agreed',
@@ -750,20 +910,24 @@
         /* 합의·정정 합계가 있으면 견적 1곳일 때 그 금액을 합의 금액으로 표시한다(여러 곳이면 조건에 합계만 병기). */
         var showNegotiated = totalVal !== null && relevantOffers.length === 1;
         var eff = showNegotiated ? totalVal : price;
-        var amount = won(eff) + ((off.unit === '1인당' && !showNegotiated) ? ' / 1인' : '');
+        var amount = amountUnclear ? '최신 금액 확인 필요' : (won(eff) + ((off.unit === '1인당' && !showNegotiated) ? ' / 1인' : ''));
         var cond = off.condition || '';
-        if (totalVal !== null) {
+        if (amountUnclear) {
+          cond = totalCandidates.length ? ('금액 후보 ' + totalCandidates.map(won).join(' · ')) : '대화에서 최신 합의 합계를 확인해 주세요';
+        } else if (totalVal !== null) {
           if (showNegotiated && totalVal !== price) cond = '제시 ' + won(price) + ' → 합의 ' + won(totalVal) + (cond ? ' · ' + cond : '');
           else if (!showNegotiated) cond = '합의 합계 ' + won(totalVal) + (cond ? ' · ' + cond : '');
         }
         row = {
           agent_id: aid(p), owner: p.owner_name, badge: null, kind: 'offer', item: off.item,
           condition: cond, amount: amount,
-          amount_label: showNegotiated ? '합의 합계' : null,
+          amount_label: amountUnclear ? '금액 확인' : (showNegotiated ? '합의 합계' : null),
           vat: off.vat_included ? '포함' : '별도',
           valid_until: off.valid_until || '—', lead_time: off.lead_time || '—'
         };
-        if (mineCf.length || budgetBlocked) {
+        if (amountUnclear) {
+          row.verdict = '미결(금액 확인)'; row.tone = 'bad';
+        } else if (mineCf.length || budgetBlocked) {
           row.verdict = '미결(예산 초과)'; row.tone = 'bad';
         } else if (mineAp.length || (moneyApprovals.length && relevantOffers.indexOf(p) >= 0)) {
           row.verdict = '주인 승인 필요'; row.tone = 'warn';
@@ -776,18 +940,21 @@
         var singleProp = proposals.length === 1;
         var propEff = (totalVal !== null && singleProp) ? totalVal : rawProp;
         var pcond = c.notes || '';
-        if (totalVal !== null) {
+        if (amountUnclear) {
+          pcond = totalCandidates.length ? ('금액 후보 ' + totalCandidates.map(won).join(' · ')) : '대화에서 최신 합의 합계를 확인해 주세요';
+        } else if (totalVal !== null) {
           pcond = '제안 ' + won(rawProp) + ' → 합의 ' + won(totalVal) + (pcond ? ' · ' + pcond : '');
         }
         row = {
           agent_id: aid(p), owner: p.owner_name, badge: null, kind: 'proposal',
           item: criteriaBits(c).join(' · '),
           condition: pcond,
-          amount: won(propEff),
-          amount_label: (totalVal !== null && singleProp) ? '합의 합계' : '제안 금액',
+          amount: amountUnclear ? '최신 금액 확인 필요' : won(propEff),
+          amount_label: amountUnclear ? '금액 확인' : ((totalVal !== null && singleProp) ? '합의 합계' : '제안 금액'),
           vat: '—', valid_until: '—', lead_time: '—'
         };
-        if (mineCf.length || budgetBlocked) { row.verdict = '미결(예산 초과)'; row.tone = 'bad'; }
+        if (amountUnclear) { row.verdict = '미결(금액 확인)'; row.tone = 'bad'; }
+        else if (mineCf.length || budgetBlocked) { row.verdict = '미결(예산 초과)'; row.tone = 'bad'; }
         else if (mineAp.length || moneyApprovals.length) { row.verdict = '주인 승인 필요'; row.tone = 'warn'; }
         else { row.verdict = '기준 내'; row.tone = 'ok'; }
       } else {
@@ -832,6 +999,8 @@
       items: items, compare: compare, conflicts: conflicts, approvals: approvals,
       plan_amount_krw: planAmount,
       negotiated_total_krw: totalVal,
+      negotiation_status: totalStatus,
+      negotiation_candidates: totalCandidates,
       relevant_offer_agent_ids: relevantOffers.map(function (p) { return aid(p); }),
       votes: votesCount,
       credit_preview: creditPreview(compare, approvals)
@@ -1148,6 +1317,8 @@
     offerMatches: offerMatches,
     parseDirective: parseDirective,
     parseNotes: parseNotes,
+    extractNegotiation: extractNegotiation,
+    lineItemPairs: lineItemPairs,
     placeTokensOf: placeTokensOf,
     creditPreview: creditPreview,
     CREDIT_PREVIEW_RATES: CREDIT_PREVIEW_RATES,

@@ -157,3 +157,15 @@
   - `index.html`: 대화 전송 시 `total` 지시도 재조율 트리거에 포함, `runRoom` 이 `parseNotes` 결과를 `evaluate` 로 전달.
 - **보안 유지**: `engine.js` SEED 금액 필드 숫자 리터럴 0건(TRACE-1715 유지) · 하드코딩 금액 리터럴 0건(파싱·상태 갱신만) · 외부 손님 화면 승인 한도 비노출 유지.
 - **검증**: `work/dodotalk-qa/qa_negotiated_total.py local|live` 390×844 — **35/35 PASS** (구 저장소 값 재현: 예산 100만 원 → 1,200,000원 미결 차단 → "분할 조건 합계 938,400원으로 정정" → 금액·비교표·승인 카드 938,400원 · 합의 완료 · 승인 버튼 클릭 → 승인됨 AR-TRACE). 기존 `qa_engine_seed_security.py local` **36/36 PASS**. 스크린샷 `downloads/dodotalk-negotiated-amount-before-390.png` · `downloads/dodotalk-negotiated-amount-fix-390.png` · `downloads/dodotalk-negotiated-approval-390.png`.
+
+## 🔁 유진서 협상 금액 ↔ 카드 완전 동기화 (2026-12-30 · SW v67)
+
+- **제보** (2026-12-30 13:20): "유진서 재테스트도 같아요. 협상 조건이 카드 금액에 반영 안 돼요. 대화는 되는데 카드가 안 따라와요."
+- **원인**: v66 은 `합계·총액·정정·분할` 키워드가 있는 **사람 메시지**만 봤다. 자연어 `"800개 480원, 1200개 462원"` 은 수량×단가 합계를 계산하지 못하고(오히려 첫 금액을 예산으로 오인), **유진서(AI) 답장**의 `"총 938,400원"` 은 대화 메모에 들어오지 않아 카드 재계산이 아예 돌지 않았다. 여기에 `index.html` 이 `engine.js?v=` 캐시 버스터 없이 `/engine.js` 를 불러 구버전 스크립트가 남을 수 있었다.
+- **수정** (`engine.js` · `index.html` · `sw.js`):
+  - `extractNegotiation(entries)`: 사람 자연어(수량×단가 쌍 합계·`N원으로 맞춰줘`·`합계 93만 원`)와 **실제 AI 답장**(`총/합계/최종 … N원`) 양쪽에서 최신 합의 합계를 뽑는다.
+  - **단일 상태** `room.negotiation` 을 정본으로 `runRoom → evaluate` 의 `planAmount`·비교표·예산 판정·승인 카드가 모두 같은 금액을 읽는다. AI 답장 수신(`finish`/`brAppendReplies`)과 방 열기·재로드(`prepareTalkRoom`/`enterRoom`) 때 즉시 재동기화한다.
+  - 금액이 섞여 모호하면 옛 제안 금액을 붙이지 않고 **`최신 금액 확인 필요`** + 후보 **금액 칩**(`data-action="pick-total"`)으로 즉시 확정하게 한다.
+  - `index.html`: `/engine.js?v=67` 캐시 버스터 강제 갱신, `APP_SW_VERSION_FALLBACK`·`sw.js` v67.
+- **보안/불변 유지**: `engine.js` SEED 금액 필드 숫자 리터럴 0건(TRACE-1715) · 하드코딩 금액 리터럴 0건 · 외부 손님 화면 승인 한도 비노출.
+- **검증**: `work/dodotalk-qa/qa_v67_negotiation_sync.py local|live` 390×844 — **43/43 PASS** (구버전 localStorage + `?talk=d2` 실제 화면: 자연어 분할 938,400원 · 93만 원 930,000원 · AI 답장 총 938,400원 · 모호 금액 칩 · 승인 카드 `지출 승인 · 938,400원` · 기존 대화 소급 동기화). 기존 `qa_engine_seed_security.py local` **36/36 PASS**. 캡처 `downloads/dodotalk-v67-sync-390.png`.

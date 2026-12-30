@@ -146,6 +146,12 @@
   table.cmp .vd.ok{color:var(--green)} table.cmp .vd.warn{color:var(--amber)} table.cmp .vd.bad{color:var(--red)}
   .conflict{font-size:12px;color:#991b1b;background:var(--red-soft);border-radius:8px;padding:6px 8px;margin-top:6px}
   .conflict b{display:block}
+  .amt-confirm{border:1px solid #fecaca;background:var(--red-soft);border-radius:10px;padding:8px 9px;margin-top:8px;font-size:12px;color:#991b1b;line-height:1.45}
+  .amt-confirm b{display:block;font-size:12.5px;font-weight:800}
+  .amt-confirm-msg{margin-top:2px}
+  .amt-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .amt-chip{border:1px solid #fca5a5;background:#fff;color:#991b1b;border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:800;min-height:36px}
+  .amt-chip:active{background:#fee2e2}
 
   .timeline{flex:1;background:var(--talk-bg);padding:12px 10px 24px;display:flex;flex-direction:column;gap:10px;min-width:0}
   .sys{text-align:center}
@@ -838,7 +844,7 @@
 <body>
 <div id="app"><div class="empty">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
-<script src="/engine.js"></script>
+<script src="/engine.js?v=67"></script>
 <script>
 (function(){
   var E = window.AICREngine;
@@ -1217,6 +1223,48 @@
     };
   }
 
+  /* 2026-12-30 v67 — 대화(사람 메시지 + 실제 AI 답장) 전체에서 최신 예산·합의 합계를 뽑는 단일 상태.
+     · room.negotiation 이 정본이고, runRoom 의 evaluate·비교표·승인 카드·금액 칩이 모두 이 값 하나를 읽는다. */
+  function roomNegotiationEntries(room){
+    var out = [];
+    var msgs = (room && room.messages) || [];
+    if(msgs.length){
+      msgs.forEach(function(m){
+        if(!m || !m.text) return;
+        var isHuman = m.speaker_kind === 'human' || m.sender_type === 'human';
+        if(isHuman){ out.push({text:String(m.text), role:'human', id:m.id}); return; }
+        if(m.speaker_kind === 'agent' && (m.generator === 'panc' || m.generator === 'boardroom' || m.generator === 'boardroom_fb')){
+          out.push({text:String(m.text), role:'agent', id:m.id});
+        }
+      });
+    }
+    var notes = (room && room.notes) || [];
+    if(!out.length && notes.length){
+      notes.forEach(function(n){ if(n && n.text) out.push({text:String(n.text), role:'human'}); });
+    } else if(notes.length){
+      var seen = {};
+      out.forEach(function(e){ if(e.role === 'human') seen[e.text] = 1; });
+      notes.forEach(function(n){ if(n && n.text && !seen[String(n.text)]) out.push({text:String(n.text), role:'human'}); });
+    }
+    return out;
+  }
+  function computeRoomNegotiation(room){
+    if(!room || !E.extractNegotiation) return null;
+    var parts = (room.participant_ids || []).map(function(id){ return agentById(id); }).filter(Boolean);
+    return E.extractNegotiation(roomNegotiationEntries(room), parts);
+  }
+  function resyncRoomNegotiation(room, reason){
+    if(!room) return false;
+    var neg = computeRoomNegotiation(room);
+    if(!neg) return false;
+    var prev = JSON.stringify(room.negotiation || null);
+    var now = JSON.stringify(neg);
+    if(prev === now) return false;
+    room.negotiation = neg;
+    runRoom(S.state, room, reason || 'sync', E.SELF_OWNER);
+    return true;
+  }
+
   function runRoom(state, room, reason, actor){
     var agents = {}; state.agents.forEach(function(a){ agents[a.internal_agent_id]=a; });
     var parts = room.participant_ids.map(function(id){ return agents[id]; }).filter(Boolean);
@@ -1232,11 +1280,18 @@
     var newSeq = room.run_seq + (reason==='initial' ? 0 : 1);
     if(reason==='initial') newSeq = 1;
     var notes = room.notes.map(function(n){ return {text:n.text}; });
-    /* 2026-12-30 — 메모 전체에서 최신 예산 상한과 대화 중 합의·정정된 합계를 각각 찾는다.
-       ("예산 100만 원" 은 유지 · "합계 938,400원으로 정정" 은 금액(planAmount)·비교표·승인 카드를 갱신) */
+    /* 2026-12-30 v67 — 사람 메시지 + 유진서(AI) 답장 전체에서 최신 합의 합계를 뽑아 단일 상태(room.negotiation)에 둔다.
+       · 자연어 "800개 480원, 1200개 462원" / "938,400원으로 맞춰줘" / AI "총 938,400원" 모두 같은 금액으로 수렴
+       · 모호하면 옛 제안 금액을 붙이지 않고 최신 금액 확인 필요(needs_confirmation) */
+    var neg = (E.extractNegotiation && roomNegotiationEntries) ? E.extractNegotiation(roomNegotiationEntries(room), parts) : null;
+    if(neg) room.negotiation = neg;
     var dInfo = (notes.length && E.parseNotes) ? E.parseNotes(notes, parts) : null;
     var directive = dInfo ? dInfo.directive : (notes.length ? E.parseDirective(notes[notes.length-1].text, parts) : null);
-    var ev = E.evaluate(parts, topic, directive, dInfo ? { budget_value_krw: dInfo.budget_value_krw, total_value_krw: dInfo.total_value_krw } : null);
+    var totalVal = (neg && neg.total_value_krw !== null && neg.total_value_krw !== undefined) ? neg.total_value_krw : (dInfo ? dInfo.total_value_krw : null);
+    var totalStatus = neg ? neg.total_status : (totalVal !== null ? 'confirmed' : 'none');
+    if(totalStatus === 'none' && totalVal !== null) totalStatus = 'confirmed';
+    var budgetVal = (neg && neg.budget_value_krw !== null && neg.budget_value_krw !== undefined) ? neg.budget_value_krw : (dInfo ? dInfo.budget_value_krw : null);
+    var ev = E.evaluate(parts, topic, directive, { budget_value_krw: budgetVal, total_value_krw: totalVal, total_status: totalStatus, total_candidates: (neg && neg.total_candidates) || [] });
     delete ev.votes;
     if(directive) ev.directive = directive;
     var ts = nowKst();
@@ -3380,9 +3435,9 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v66-negotiated-total-20261230';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v67-negotiation-sync-20261230';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
-  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v66'; }
+  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v67'; }
   function loadSwMeta(){
     if(S.swMeta && (S.swMeta.loading || (S.swMeta.at && (Date.now() - S.swMeta.at) < 60000))) return;
     S.swMeta = { loading:true };
@@ -3665,6 +3720,20 @@
     h += '</div>';
     return h;
   }
+  function amountConfirmHtml(room){
+    var s = (room && room.summary) || {};
+    if(s.negotiation_status !== 'needs_confirmation') return '';
+    var cands = s.negotiation_candidates || [];
+    var h = '<div class="amt-confirm"><b>최신 금액 확인 필요</b>';
+    h += '<div class="amt-confirm-msg">대화에 금액 후보가 여러 개라 카드에 옛 금액을 붙이지 않았습니다. 최신 합의 합계를 골라 주세요.</div>';
+    if(cands.length){
+      h += '<div class="amt-chips">';
+      cands.forEach(function(c){ h += '<button type="button" class="amt-chip" data-action="pick-total" data-amt="'+esc(c)+'">'+esc(won(c))+'</button>'; });
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
   function summarySheet(){
     var room = S.room; if(!room) return '';
     var s = room.summary || {}, m = S.data.meta;
@@ -3673,6 +3742,7 @@
     h += '<div class="sheet-source">'+esc(m.source_notice)+'</div>';
     h += '<div class="sheet-headline">'+esc(s.headline||'')+'</div>';
     h += caseCardHtml(room);
+    h += amountConfirmHtml(room);
     if((s.items||[]).length){
       h += '<div class="items">';
       (s.items||[]).forEach(function(it){
@@ -3722,6 +3792,7 @@
     if(!rows.length) h += '<div class="empty">비교할 견적이 없습니다.</div>';
     else {
       h += '<div class="sheet-source">유효기간 · 납기 · 부가세 포함 조건을 한눈에 비교합니다.</div>';
+      h += amountConfirmHtml(room);
       h += '<div class="cmp-list">';
       rows.forEach(function(r){
         var vc = r.tone==='ok'?'ok':r.tone==='warn'?'warn':r.tone==='bad'?'bad':'';
@@ -4013,7 +4084,7 @@
   function enterRoom(rid){
     if(S.listening){ stopVoice(); }
     var rmEnter = findRoom(S.state, rid);
-    if(rmEnter){ rmEnter.last_read_seq = rmEnter.msg_seq || 0; saveStore(); }
+    if(rmEnter){ try{ resyncRoomNegotiation(rmEnter, 'open'); }catch(eSync){} rmEnter.last_read_seq = rmEnter.msg_seq || 0; saveStore(); }
     S.room = buildRoomDetail(S.state, rid);
     if(!S.room) return;
     S.view = 'room'; S.openTable = false; S.scrollBottom = true; S.sheet = null; drawSheetOnly();
@@ -4563,6 +4634,7 @@
       rm.last_gen = gen;
       rm.last_gen_reason = (engine === 'gemini') ? null : '규칙 폴백';
       rm.last_read_seq = rm.msg_seq || 0;
+      try{ resyncRoomNegotiation(rm, 'ai_reply'); }catch(eSync){}
       saveStore();
       if(S.room && S.room.room_id === rid){
         S.room = buildRoomDetail(S.state, rid);
@@ -4571,6 +4643,7 @@
         added.forEach(function(dm){ try{ if(!appendBubbleDom(dm)) okAll = false; }catch(e1){ okAll = false; } });
         if(!okAll){ try{ S.scrollBottom = true; renderRoom(); }catch(e2){} }
         updateConnPill();
+        try{ if(S.sheet && (S.sheet.kind==='summary'||S.sheet.kind==='compare')) drawSheetOnly(); }catch(e){}
         scrollTimelineToBottom();
       }
     }catch(e){}
@@ -5026,6 +5099,8 @@
             owner_name: responder.owner_name, text: reply, generator: gen });
           rm.last_gen = gen; rm.last_gen_reason = reason || null;
           rm.last_read_seq = rm.msg_seq || 0;
+          /* AI 답장에 최종 합계가 있으면 카드·비교표·예산 판정을 그 금액으로 즉시 맞춘다. */
+          try{ resyncRoomNegotiation(rm, 'ai_reply'); }catch(eSync){}
           saveStore();
           shareAfterLocalAi(rm, m, responder);
           if(S.room && S.room.room_id === rid){
@@ -5037,6 +5112,7 @@
               try{ S.scrollBottom = true; renderRoom(); }catch(e2){}
             }
             updateConnPill();
+            try{ if(S.sheet && (S.sheet.kind==='summary'||S.sheet.kind==='compare')) drawSheetOnly(); }catch(e){}
             scrollTimelineToBottom();
           }
         }
@@ -5133,13 +5209,17 @@
       room.last_read_seq = room.msg_seq || 0;
       room.notes = room.notes || [];
       room.notes.push({ id: room.notes.length+1, text: txt, created_by: senderNameDT, created_at: myMsg.created_at });
-      /* 날짜·예산·장소 같은 지시가 들어오면 요약·승인만 다시 계산(말풍선은 그대로 둠) — 로컬 시연 방에서만 */
+      /* 날짜·예산·장소·협상 금액이 들어오면 요약·승인만 다시 계산(말풍선은 그대로 둠) — 로컬 시연 방에서만 */
       var rerun = false;
       if(!room.is_server){
         try{
           var parts = room.participant_ids.map(function(id){ return agentById(id); }).filter(Boolean);
           var d = E.parseDirective(txt, parts);
-          if(d && (d.kind === 'date' || d.kind === 'budget' || d.kind === 'total' || d.kind === 'place')){
+          var prevNeg = JSON.stringify(room.negotiation || null);
+          var negNow = computeRoomNegotiation(room);
+          var negChanged = !!(negNow && JSON.stringify(negNow) !== prevNeg);
+          if(negChanged) room.negotiation = negNow;
+          if((d && d.kind !== 'note') || negChanged){
             runRoom(S.state, room, 'note', E.SELF_OWNER);
             rerun = true;
           }
@@ -5160,6 +5240,7 @@
         S.room = buildRoomDetail(S.state, rid);
         S.scrollBottom = true;
         renderRoom();
+        try{ if(S.sheet && (S.sheet.kind==='summary'||S.sheet.kind==='compare')) drawSheetOnly(); }catch(e){}
       } else {
         S.room = buildRoomDetail(S.state, rid);
         var dm = null; (S.room.messages||[]).forEach(function(x){ if(x.id === myMsg.id) dm = x; });
@@ -5283,6 +5364,7 @@
     }
     if(room){
       try{ if(ensureExternalGreeting(room, ag)) changed = true; }catch(e){}
+      try{ if(resyncRoomNegotiation(room, 'open')) changed = true; }catch(e){}
     }
     if(changed){ saveStore(); try{ refreshAfterChange(); }catch(e){} }
     return room ? room.room_id : null;
@@ -5578,6 +5660,13 @@
       refreshData(); renderHome(); return;
     }
     if(act==='toggle-table'){ S.openTable = !S.openTable; renderRoom(); return; }
+    if(act==='pick-total'){
+      var amtPick = Number(t.getAttribute('data-amt'));
+      if(!amtPick || !isFinite(amtPick)) return;
+      t.disabled = true;
+      try{ directTalk('합의 합계 ' + won(amtPick) + '으로 확정해 주세요'); }catch(e){ toast('실패: '+e.message); }
+      return;
+    }
     if(act==='decide'){
       var aid = t.getAttribute('data-aid'), dec = t.getAttribute('data-d');
       t.disabled = true;
@@ -6208,7 +6297,9 @@
       else if(S.data.room && lastView === 'room'){
         /* 새로고침 시: 직전에 보고 있던 방을 그대로 복원한다(기본 고정방이 아니라) */
         var lastRid0 = null; try{ lastRid0 = sessionStorage.getItem('acr_room'); }catch(e){}
-        var dLast0 = (lastRid0 && findRoom(S.state, lastRid0)) ? buildRoomDetail(S.state, lastRid0) : null;
+        var lastRoom0 = (lastRid0 && findRoom(S.state, lastRid0)) ? findRoom(S.state, lastRid0) : null;
+        if(lastRoom0){ try{ resyncRoomNegotiation(lastRoom0, 'open'); saveStore(); }catch(e){} }
+        var dLast0 = lastRoom0 ? buildRoomDetail(S.state, lastRid0) : null;
         S.room = dLast0 || S.data.room; S.view = 'room'; S.scrollBottom = true;
       }
       else { S.view = 'home'; }
