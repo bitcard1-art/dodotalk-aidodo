@@ -183,3 +183,21 @@
 - **검색 비공개**: `<meta name="robots" content="noindex,nofollow">` + `<meta name="googlebot" content="noindex,nofollow">` + `robots.txt` Disallow `/`.
 - **검증**: `work/dodotalk-qa/qa_v68_locked_gate.py local|live` **47/47 PASS** (비로그인 잠금·`?talk=d2` 손님·`?join=`·관계자 홈·로그아웃·☰ 강제 호출 차단 · 390×844 가로 밀림 0) · `qa_engine_seed_security.py` **36/36** · `qa_v67_negotiation_sync.py` **43/43** · `qa_talk_direct.py` **32/32**. 캡처 `downloads/dodotalk-locked-390.png` · `downloads/dodotalk-talk-d2-guest-390.png`.
 - 참고: `qa_engine_seed_security.py`·`qa_v67_negotiation_sync.py`·`qa_talk_direct.py` 는 잠금 게이트 도입에 맞춰 **관리자 세션 목(`/v1/account/session` authenticated+isAdmin, `/v1/admin/boardroom/meta` ok)** 을 라우트 목으로 넣고, `?talk=zzzz` 기대값만 잠금 화면으로 갱신했다(기능 단언은 그대로).
+
+## 🔁 조율 대화 → 비교표 행 → 승인 카드 숫자 완전 동기화 — 유진서(d2)·배은영(d4) (2026-12-30 · SW v69)
+
+- **제보**(2026-12-30 12:23·12:36·12:52 실측 2건 합본): "대화로 조율한 조건이 비교표·승인 카드 숫자로 이어지지 않습니다."
+  - 유진서(d2): 택배박스 2,000개 · 총예산 100만 원 · 1차 A사 1,000개×450원=45만 원 · 2차 B사 1,000개×480원(배송비 포함)=48만 원 · 합계 93만 원 → 비교표가 `조건 A/B 모두 제시 견적 없음`, 승인 카드는 옛 `1,200,000원` + 예산 초과.
+  - 배은영(d4): 4명·2박3일·2인실 2개·1박 1방 10만 원·총 40만 원 · 체크인 5일 전 1명 취소·3명 → "조율안을 만들 권한이 없다"는 거부, 카드에 대화와 다른 기본값(`1/7 온라인`·`1,800,000원`·`100,000원`).
+- **원인**: (1) 대화의 품목·수량·단가·합계/숙박 유지·변경안이 구조로 저장되지 않아 비교표 행이 참여자 기준 행뿐이었다. (2) 예산 지시(`예산 100만 원`)가 의장의 **승인 한도까지 올려** 예산 이내면 승인 카드가 뜨지 않았다. (3) 구버전 `localStorage` 의 옛 시드 기본값(제안 금액·승인 한도·1인당 상한·가능 일정·온라인)이 `migrateSeedV69` 없이 남아 카드·비교표에 떴다.
+- **수정** (`engine.js` · `index.html` · `sw.js`):
+  - **`parseAgreement`**(= `parsePurchaseAgreement` + `parseLodgingAgreement`) · `extractNegotiation` 이 `agreement` 를 함께 돌려주고, `runRoom → evaluate` 가 같은 구조를 읽는다.
+    - 구매 분할: `1차 A사 1,000개×450원=45만 원`, `2차 B사 1,000개×480원(배송비 포함)=48만 원` → 비교표 **품목 행 2개(450,000원 / 480,000원 · 비고 배송비 포함) + 합계 행 930,000원(예산 1,000,000원 이내 · 잔액 70,000원)**.
+    - 숙박 변경: `4명·2박3일·2인실 2개·1박 1방 10만 원·총 40만 원 · 체크인 5일 전 · ①유지 ②변경` → **유지안 ①(2인실 1개(2명)+2인실 1개(1명) · 총 400,000원 · 취소료 0원 · 1인당 133,333원)** / **변경안 ②(3인실 1개(3명) · 총 420,000원 · 취소료 120,000원(가정) · 1인당 140,000원)**. 기준이 없는 3인실 1박 요금(2인실 1박 × 1.5 = 15만 원)과 체크인 5일 전 취소료율(30%)은 **`가정`** 으로 명시.
+  - **승인 카드**: 예산 이내 합의 합계도 **승인 한도가 미설정(null)인 의장은 `지출 승인 · ○○원` 카드로 올려 [승인]/[반려] 버튼**이 뜬다(승인 한도를 예산으로 올리던 clamp 제거 · 두 시나리오 모두 `승인 한도 미설정 — 합의 합계 … · 예산 1,000,000원 이내(잔액 70,000원)`). 예산 초과면 `예산 초과 +○○원` 항목과 `합의 합계 … 초과` 문구로 정확한 초과액 표시.
+  - **기본값 금지**: 일정·장소는 일정 주제이거나 사람이 직접 일정·장소를 지시했을 때만 계산(`schedScope`), 비교표의 참여자 `기준` 행은 일정 주제가 아니면 넣지 않는다. 합의 조건이 없으면 `합의 없음`(verdict `none`). `migrateSeedV69`: 주인이 직접 수정하지 않은 에이전트 기준을 정본 SEED 로 1회 되돌려 옛 시드 금액·날짜를 지운다(수정한 기준은 보존 · `seed_rev=69`).
+  - **조율안 계산 권한**: 외부 상담 창구 wire 에 `⑦ 조율안 계산` 규칙(안별 계산표 제시 · 기준 없으면 `가정` · 확정은 사장님·담당자 승인)을 추가하고 상한(960자)에서 잘려도 이 규칙은 남긴다. `localReply` 도 숙박·분할 조율안을 계산표로 답한다. 백엔드(`b2b-aidodo-api` `363275a`): 의장님 세션 `OWNER_BASE_RULES 11. 조율안 계산` + direct 프롬프트에 같은 허용 추가·배포.
+  - `engine.js?v=69` 캐시 버스터 · `sw.js` VERSION `dodotalk-v69-negotiation-sync-20261230` · v68 잠금 게이트·v67 협상 동기화·v65 시드 금액 제거 유지.
+- **검증**: `work/dodotalk-qa/qa_v69_accept_tests.py local|live` **61/61 PASS** (엔진 + 390×844 UI — 구버전 localStorage 마이그레이션 후 `?talk=d2`·`?talk=d4` 실제 문안 그대로 입력).
+  - 캡처: `downloads/dodotalk-v69-yujinseo-390.png` · `downloads/dodotalk-v69-yujinseo-compare-390.png` · `downloads/dodotalk-v69-baeeunyoung-390.png` · `downloads/dodotalk-v69-baeeunyoung-compare-390.png`.
+  - 회귀: `qa_v68_locked_gate.py` **47/47** · `qa_v67_negotiation_sync.py` **43/43** · `qa_engine_seed_security.py` **36/36** · `qa_talk_direct.py` **32/32** (v67·v68·시드 보안 QA 의 버전 문자열 단언만 v69 로 갱신, qa_v67 픽스처는 `seed_rev:69`).

@@ -288,7 +288,7 @@
   }
 
   function directTotalAmount(t) {
-    var kw = '(?:합계|총액|총\\s*금액|총\\s*합|최종(?:적으로)?(?:\\s*(?:금액|안|합계|가|결론))?|합의(?:된)?(?:\\s*(?:금액|가|합계|안))?|결론|정리(?:하면|됩니다|돼요|해요|해)|다\\s*해서|모두\\s*해서|합쳐(?:서|지면)?|전체\\s*(?:금액|합계)|분할\\s*(?:로|은|는|조건|납품|합계|안)?|총(?!괄))';
+    var kw = '(?:합계|총액|총\\s*금액|총\\s*합|최종(?:적으로)?(?:\\s*(?:금액|안|합계|가|결론))?|합의(?:된)?(?:\\s*(?:금액|가|합계|안))?|결론|정리(?:하면|됩니다|돼요|해요|해)|다\\s*해서|모두\\s*해서|합쳐(?:서|지면)?|전체\\s*(?:금액|합계)|분할\\s*(?:로|은|는|조건|납품|합계|안)?|총(?!괄)(?!\\s*예산))';
     var re = new RegExp(kw + '\\s*(?:은|는|이|가|:|·)?\\s*[^\\d]{0,12}(\\d[\\d,.]*\\s*(?:만|천)?\\s*원)');
     var m = t.match(re);
     if (m) {
@@ -368,12 +368,211 @@
     return res;
   }
 
+  /* ------------------------------------------------------------------ */
+  /* 2026-12-30 v69 — 합의 조건 구조화                                     */
+  /*  · 구매 분할: "1차 A사 1,000개×450원=45만 원, 2차 B사 1,000개×480원(배송비 포함)=48만 원" */
+  /*    → 품목별 행(수량·단가·소계·비고)과 합계                                     */
+  /*  · 숙박 변경: "4명·2박3일·2인실 2개·1박 1방 10만 원·총 40만 원 … ①유지 ②3인실 1개 변경" */
+  /*    → 두 안의 방 배정·총요금·취소료·1인당 부담. 사장님 기준이 없으면 '가정'으로 표시    */
+  /* ------------------------------------------------------------------ */
+  var LODGING_ASSUME = { roomRatio: 1.5, defaultCancelPct: 30 };
+
+  function krwOf(numStr, unitWord) {
+    var v = parseFloat(String(numStr).replace(/,/g, ''));
+    if (!isFinite(v)) return null;
+    var mult = unitWord === '만' ? 10000 : unitWord === '천' ? 1000 : 1;
+    return Math.round(v * mult);
+  }
+
+  /* 1박 요금처럼 10,000원 단위는 '10만 원' 꼴로 표기한다. */
+  function wonMan(n) {
+    var num = Math.trunc(Number(n));
+    if (!isFinite(num) || num <= 0) return won(n);
+    if (num % 10000 === 0) return (num / 10000) + '만 원';
+    return won(num);
+  }
+
+  function numFmt(n) {
+    var num = Math.trunc(Number(n));
+    if (!isFinite(num)) return String(n);
+    return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function purchaseSegments(text) {
+    var s = String(text || '');
+    var guard = 0;
+    /* 숫자 천단위 쉼표(1,000)는 자르지 않는다 — 구분자 쉼표만 나눈다. */
+    while (/(\d),(\d{3})/.test(s) && guard++ < 4) s = s.replace(/(\d),(\d{3})/g, '$1\u0001$2');
+    return s.split(/[,，;；\n·|]+/).map(function (x) { return x.split('\u0001').join(',').trim(); })
+      .filter(function (x) { return x.length > 0; });
+  }
+
+  function parsePurchaseAgreement(text) {
+    var t = String(text || '');
+    if (!t) return null;
+    var items = [];
+    purchaseSegments(t).forEach(function (seg) {
+      var pairs = lineItemPairs(seg);
+      if (!pairs.length) return;
+      pairs.forEach(function (pr) {
+        var label = seg.slice(0, pr.index).replace(/^[\s·•\-:]+/, '').replace(/[\s·•\-:]+$/, '').trim();
+        var tail = seg.slice(pr.end);
+        var note = null, exp = null;
+        var mn = tail.match(/^\s*\(([^)]{1,24})\)/);
+        if (mn) { note = mn[1].trim(); tail = tail.slice(mn[0].length); }
+        var me = tail.match(/^\s*[=＝→⇒]\s*(\d[\d,.]*)\s*(만|천)?\s*원/);
+        if (me) exp = krwOf(me[1], me[2]);
+        var unitM = seg.slice(pr.index, pr.end).match(/(박스|세트|개입|pcs|ea|개|건|장|롤|포|매|통|병|캔)/);
+        items.push({
+          label: label || ('품목 ' + (items.length + 1)),
+          qty: pr.qty, unit: unitM ? unitM[1] : '개',
+          unit_price_krw: pr.unit,
+          total_krw: (exp !== null && exp > 0) ? exp : pr.total,
+          note: note || null
+        });
+      });
+    });
+    if (!items.length) return null;
+    var hasSumWord = /(합계|총액|총\s*금액|합의|정정)/.test(t);
+    if (items.length < 2 && !hasSumWord) return null;
+    var sum = 0; items.forEach(function (it) { sum += Number(it.total_krw || 0); });
+    var prodM = t.match(/([가-힣A-Za-z0-9]+)\s*(\d[\d,]*)\s*(?:개|박스|건|장|세트)/);
+    var product = null, totalQty = null;
+    if (prodM && !/(인실|\d+\s*박|\d+\s*방)/.test(prodM[0])) {
+      product = prodM[1]; totalQty = parseInt(String(prodM[2]).replace(/,/g, ''), 10);
+    }
+    return { kind: 'purchase', items: items, total_krw: sum, product: product, total_qty: totalQty,
+      assumptions: [] };
+  }
+
+  function lodgingCancelRatePct(daysBefore) {
+    if (daysBefore === null || daysBefore === undefined) return LODGING_ASSUME.defaultCancelPct;
+    if (daysBefore >= 7) return 0;
+    if (daysBefore >= 3) return 30;
+    if (daysBefore >= 1) return 50;
+    return 100;
+  }
+
+  /* 남은 인원으로 객실 배정표 — 예: 2인실 2개 · 3명 → 2인실 1개(2명) + 2인실 1개(1명) */
+  function assignRoomsPlan(cap, count, people) {
+    var left = people, parts = [];
+    for (var i = 0; i < count; i++) {
+      if (left <= 0) break;
+      var n = Math.min(cap, left);
+      parts.push(cap + '인실 1개(' + n + '명)');
+      left -= n;
+    }
+    if (!parts.length) parts.push(cap + '인실 ' + count + '개');
+    return parts.join(' + ');
+  }
+
+  function parseLodgingAgreement(text) {
+    var t = String(text || '');
+    if (!/(인실|체크인|숙박)/.test(t)) return null;
+    if (!/(\d+\s*박|체크인|인실)/.test(t)) return null;
+    var roomM = t.match(/(\d+)\s*인실\s*(\d+)\s*개/);
+    if (!roomM) return null;
+    var baseCap = parseInt(roomM[1], 10), baseCount = parseInt(roomM[2], 10);
+    if (!(baseCap > 0) || !(baseCount > 0)) return null;
+    var nights = null, m;
+    m = t.match(/(\d+)\s*박\s*(\d+)\s*일/);
+    if (m) nights = parseInt(m[1], 10);
+    else {
+      var tStrip = t.replace(/\d+\s*박\s*\d+\s*방/g, ' ').replace(/\d+\s*박\s*(?:당\s*)?\d[\d,.]*\s*(?:만|천)?\s*원/g, ' ');
+      m = tStrip.match(/(\d+)\s*박/);
+      if (m) nights = parseInt(m[1], 10);
+    }
+    if (!nights || !(nights > 0)) nights = 1;
+    var initM = t.match(/(\d+)\s*명/);
+    var initialPeople = initM ? parseInt(initM[1], 10) : null;
+    var cancelM = t.match(/(\d+)\s*명\s*(?:이\s*)?(?:먼저\s*)?취소/);
+    var cancelPeople = cancelM ? parseInt(cancelM[1], 10) : null;
+    var remainM = t.match(/취소로\s*(\d+)\s*명/) || t.match(/(\d+)\s*명(?:이|으로|만)?\s*(?:됐|되었|남|가\s*됐)/);
+    var remainPeople = remainM ? parseInt(remainM[1], 10) : null;
+    if (remainPeople === null && initialPeople !== null && cancelPeople !== null) remainPeople = initialPeople - cancelPeople;
+    if (remainPeople === null) remainPeople = initialPeople;
+    if (!(remainPeople > 0)) return null;
+    var nightM = t.match(/1박\s*(?:\d+\s*방\s*)?(?:당\s*|에\s*)?(\d[\d,.]*)\s*(만|천)?\s*원/);
+    var nightly = nightM ? krwOf(nightM[1], nightM[2]) : null;
+    var totalM = t.match(/총\s*(?:액|금액|요금)?\s*(\d[\d,.]*)\s*(만|천)?\s*원/);
+    var baseTotal = totalM ? krwOf(totalM[1], totalM[2]) : null;
+    if (baseTotal === null && nightly !== null) baseTotal = baseCount * nights * nightly;
+    if (baseTotal === null || !(baseTotal > 0)) return null;
+    if (nightly === null) nightly = Math.round(baseTotal / (baseCount * nights));
+    var daysM = t.match(/체크인\s*(\d+)\s*일\s*전/);
+    var daysBefore = daysM ? parseInt(daysM[1], 10) : null;
+    /* 안(option) — ①② 표기 우선, 없으면 "2인실 2개 유지 / 3인실 1개 변경" 꼴 */
+    var raws = [];
+    var o1 = t.match(/①\s*([^②]+)/), o2 = t.match(/②\s*(.+)/);
+    if (o1 && o2) raws = [o1[1].trim(), o2[1].trim()];
+    var optDefs = [];
+    raws.forEach(function (raw, ix) {
+      var rm = raw.match(/(\d+)\s*인실\s*(\d+)\s*개/);
+      var cap = rm ? parseInt(rm[1], 10) : baseCap;
+      var cnt = rm ? parseInt(rm[2], 10) : baseCount;
+      var mode = /유지|그대로/.test(raw) ? 'keep' : (/변경|바꾸|취소|옮기|이동/.test(raw) ? 'change' : (ix === 0 ? 'keep' : 'change'));
+      optDefs.push({ cap: cap, count: cnt, mode: mode, idx: ix });
+    });
+    if (!optDefs.length) {
+      var reOpt = /(\d+)\s*인실\s*(\d+)\s*개\s*(유지|변경|취소|바꾸[^,.;·]*)/g, mo;
+      while ((mo = reOpt.exec(t))) {
+        optDefs.push({ cap: parseInt(mo[1], 10), count: parseInt(mo[2], 10), mode: /유지/.test(mo[3]) ? 'keep' : 'change', idx: optDefs.length });
+      }
+    }
+    if (!optDefs.length) optDefs = [{ cap: baseCap, count: baseCount, mode: 'keep', idx: 0 }];
+    var options = [], assumptionsAll = [];
+    optDefs.forEach(function (od, ix) {
+      var op = { key: ix === 0 ? 'A' : 'B', mode: od.mode, cap: od.cap, count: od.count };
+      op.title = od.cap + '인실 ' + od.count + '개 ' + (od.mode === 'keep' ? '유지' : '변경');
+      op.label = (od.mode === 'keep' ? '유지안' : '변경안') + ' ' + (ix === 0 ? '①' : (ix === 1 ? '②' : '③'));
+      op.room_plan = assignRoomsPlan(od.cap, od.count, remainPeople);
+      op.assumptions = [];
+      if (od.mode === 'keep') {
+        op.total_krw = baseTotal;
+        op.cancel_fee_krw = 0;
+      } else {
+        var rate = od.cap === baseCap ? 1 : Math.round((od.cap / baseCap) * 10) / 10;
+        var nightlyNew = Math.round(nightly * rate);
+        op.nightly_krw = nightlyNew;
+        if (nightlyNew !== nightly) op.assumptions.push(od.cap + '인실 1박 ' + wonMan(nightlyNew) + ' = ' + baseCap + '인실 1박 ' + wonMan(nightly) + ' × ' + rate + ' (가정)');
+        else op.assumptions.push(od.cap + '인실 1박 ' + wonMan(nightlyNew) + ' (기존 1박 요금과 같게 가정)');
+        var pct = lodgingCancelRatePct(daysBefore);
+        op.cancel_rate_pct = pct;
+        op.cancel_fee_krw = Math.round(baseTotal * pct / 100);
+        op.assumptions.push((daysBefore !== null ? ('체크인 ' + daysBefore + '일 전 ') : '체크인 시점 미상 ') + '취소료율 ' + pct + '% (가정)');
+        op.total_krw = nightlyNew * nights * od.count + op.cancel_fee_krw;
+      }
+      op.per_person_krw = Math.round(op.total_krw / remainPeople);
+      op.assumptions.forEach(function (s) { if (assumptionsAll.indexOf(s) < 0) assumptionsAll.push(s); });
+      options.push(op);
+    });
+    var rec = options[0];
+    options.forEach(function (op) { if (op.total_krw < rec.total_krw) rec = op; });
+    return {
+      kind: 'lodging',
+      people: initialPeople, cancel_people: cancelPeople, remaining_people: remainPeople,
+      nights: nights, days_before_checkin: daysBefore,
+      room_type: baseCap + '인실', room_count: baseCount, nightly_krw: nightly, base_total_krw: baseTotal,
+      options: options, recommended: rec.key, plan_total_krw: rec.total_krw,
+      plan_label: rec.label + ' ' + rec.title,
+      total_krw: rec.total_krw, assumptions: assumptionsAll
+    };
+  }
+
+  function parseAgreement(text) {
+    var t = String(text || '');
+    var ld = parseLodgingAgreement(t);
+    if (ld) return ld;
+    return parsePurchaseAgreement(t);
+  }
+
   /* 대화 전체에서 가장 최신 예산 상한과 합의 합계를 찾는다.
      · entries 는 {text, role:'human'|'agent'} 목록(사람 메시지 + 실제 AI 답장) 또는 문자열 메모 목록.
-     · AI 답장도 최종 합계를 밝히면 카드 금액이 즉시 따라온다. */
+     · AI 답장도 최종 합계를 밝히면 카드 금액이 즉시 따라온다.
+     · v69 — 사람 메시지의 품목·수량·단가·합계 / 숙박 유지·변경안을 구조(agreement)로 함께 뽑는다. */
   function extractNegotiation(entries, participants) {
     var budgetVal = null, budgetLabel = null, totalVal = null, totalStatus = 'none';
-    var totalSource = null, candidates = [], totalLabel = null;
+    var totalSource = null, candidates = [], totalLabel = null, agreement = null;
     (entries || []).forEach(function (e) {
       var text = (e && typeof e === 'object') ? e.text : e;
       if (!text) return;
@@ -389,11 +588,22 @@
         totalVal = null; totalStatus = 'needs_confirmation'; totalSource = role;
         candidates = (a.candidates || []).slice(); totalLabel = '최신 금액 확인 필요';
       }
+      if (role === 'human') {
+        var ag = parseAgreement(text);
+        if (ag) {
+          if (ag.kind === 'purchase') {
+            ag.total_krw = (a.total_status === 'confirmed' && a.total_value_krw) ? Number(a.total_value_krw) : (ag.total_krw || 0);
+            if (totalVal !== null && ag.total_krw !== totalVal) ag.total_krw = totalVal;
+          }
+          agreement = ag;
+        }
+      }
     });
     return {
       budget_value_krw: budgetVal, total_value_krw: totalVal, total_status: totalStatus,
       total_candidates: candidates, total_source: totalSource,
-      budget_label: budgetLabel, total_label: totalLabel
+      budget_label: budgetLabel, total_label: totalLabel,
+      agreement: agreement
     };
   }
 
@@ -527,6 +737,12 @@
     var kind = classifyTopic(topic);
     opts = opts || null;
 
+    /* 2026-12-30 v69 — 대화에서 구조화한 합의 조건(품목·수량·단가·합계 / 숙박 유지·변경안). */
+    var agreement = (opts && opts.agreement) ? opts.agreement : null;
+    /* 일정·장소는 일정 주제이거나 사람이 직접 일정·장소를 지시했을 때만 계산한다.
+       (일반 잡담방·B2B 상담방에서 시드의 가능 일정·선호 장소 기본값이 카드에 뜨던 문제 — v69) */
+    var schedScope = (kind === 'schedule') || (kind === 'general' && directive && (directive.kind === 'date' || directive.kind === 'place'));
+
     /* 2026-12-30 — 예산 상한(budget)과 협상·정정된 합계(total)를 따로 들고 간다.
        · budgetVal: 사람이 정한 예산 상한 — 초과하면 미결(삭감 협의)
        · totalVal : 대화 중 합의·정정된 분할 합계 — 금액·비교표·승인 카드의 금액(planAmount)을 이 값으로 갱신 */
@@ -547,7 +763,8 @@
       participants.forEach(function (p) {
         if (p.is_self) {
           var c = p.criteria;
-          c.approval_limit_krw = Math.max(parseInt(c.approval_limit_krw || 0, 10), budgetVal);
+          /* v69 — 예산 지시(예: "총예산 100만 원")는 예산 상한일 뿐 사전 승인 한도가 아니다.
+             예전에는 승인 한도까지 예산으로 올려, 예산 이내면 승인 카드가 아예 뜨지 않았다. */
           c.budget_cap_krw = Math.max(parseInt(c.budget_cap_krw || 0, 10), budgetVal);
         }
       });
@@ -563,7 +780,7 @@
 
     /* ---------- 1) 일정 ---------- */
     var dateState = null, dateValue = null, dateNote = '';
-    if (kind === 'schedule' || kind === 'general') {
+    if (schedScope) {
       withDates = participants.filter(function (p) { return p.criteria.allowed_dates && p.criteria.allowed_dates.length; });
       if (directive && directive.kind === 'date') {
         var dd = directive.value;
@@ -644,7 +861,7 @@
     /* ---------- 2) 장소 ---------- */
     var placeState = null, placeValue = null, placeNote = '';
     var venueOffer = null, venueOwner = null;
-    if (kind === 'schedule' || kind === 'general') {
+    if (schedScope) {
       if (directive && directive.kind === 'place') {
         var tok = directive.value;
         var exceptionsP = participants.filter(function (p) {
@@ -779,6 +996,14 @@
       planAmount = totalVal;
       amountSource = 'negotiated';
     }
+    /* v69 — 구조화한 합의 조건(품목 합계 / 숙박 추천안 총요금)이 있으면 그 금액이 이번 조율의 금액이다. */
+    if (agreement) {
+      if (agreement.kind === 'lodging' && agreement.plan_total_krw) {
+        planAmount = Number(agreement.plan_total_krw); amountSource = 'agreement';
+      } else if (agreement.kind === 'purchase' && agreement.total_krw) {
+        planAmount = Number(agreement.total_krw); amountSource = 'agreement';
+      }
+    }
     /* 금액이 모호하면 옛 제안 금액을 그대로 붙이지 않고 "최신 금액 확인 필요"로 세운다. */
     if (amountUnclear) {
       planAmount = null;
@@ -794,19 +1019,22 @@
     if (budgetVal !== null && planAmount !== null && planAmount > budgetVal) {
       conflicts.push({
         kind: 'budget_directive', title: '사람 지시 예산 초과',
-        detail: '사람이 직접 정한 예산 ' + won(budgetVal) + ' 을 합계 ' + won(planAmount) + ' 이 ' +
+        detail: '사람이 직접 정한 예산 ' + won(budgetVal) + ' 을 합의 합계 ' + won(planAmount) + ' 이 ' +
           won(planAmount - budgetVal) + ' 초과 — 삭감 협의 필요',
         owner_agent_id: null, owner_name: '사람 지시'
       });
     }
 
     var moneyState = null, moneyValue = null, moneyNote = '';
+    var selfNoLimitApproval = false;
     if (planAmount !== null) {
       var overBudget = [];
       participants.forEach(function (p) {
         var cap = p.criteria.budget_cap_krw;
-        if (cap === null || cap === undefined) return;
-        if (planAmount > cap) {
+        var lim = p.criteria.approval_limit_krw;
+        var hasCap = !(cap === null || cap === undefined);
+        var hasLim = !(lim === null || lim === undefined);
+        if (hasCap && planAmount > cap) {
           overBudget.push(p);
           conflicts.push({
             kind: 'budget', title: '예산 상한 초과',
@@ -814,16 +1042,38 @@
               won(planAmount - cap) + ' 초과 — 삭감·우선순위 조정 협의 필요',
             owner_agent_id: aid(p), owner_name: p.owner_name
           });
-        } else {
-          var lim = p.criteria.approval_limit_krw;
-          if (lim !== null && lim !== undefined && planAmount > lim) {
-            approvals.push({
-              owner_agent_id: aid(p), owner_name: p.owner_name, kind: 'money',
-              title: '지출 승인 · ' + won(planAmount),
-              reason: p.owner_name + ' 승인 한도 ' + won(lim) + ' 초과 (+' + won(planAmount - lim) + ') — 예산 상한 ' + won(cap) + ' 이내',
-              amount_krw: Number(planAmount)
-            });
+        } else if (hasLim && planAmount > lim) {
+          approvals.push({
+            owner_agent_id: aid(p), owner_name: p.owner_name, kind: 'money',
+            title: '지출 승인 · ' + won(planAmount),
+            reason: p.owner_name + ' 승인 한도 ' + won(lim) + ' 초과 (+' + won(planAmount - lim) + ') — 예산 상한 ' + won(cap) + ' 이내',
+            amount_krw: Number(planAmount)
+          });
+        } else if (!hasLim && p.is_self) {
+          /* v69 — 승인 한도가 미설정인 의장은 합의된 지출을 승인 카드로 확인한다.
+             (예산 이내인 합의 합계도 승인/거절 버튼이 떠서 사람이 확정한다.) */
+          var whySelf = p.owner_name + ' 승인 한도 미설정 — 합의 합계 ' + won(planAmount);
+          if (budgetVal !== null) {
+            if (planAmount <= budgetVal) whySelf += ' · 예산 ' + won(budgetVal) + ' 이내 (잔액 ' + won(budgetVal - planAmount) + ')';
+            else whySelf += ' · 예산 ' + won(budgetVal) + ' ' + won(planAmount - budgetVal) + ' 초과';
           }
+          if (agreement && agreement.kind === 'lodging') {
+            whySelf += ' · ' + agreement.plan_label + ' 총요금 ' + won(planAmount) + ' (계산표와 일치';
+            var altOp = null;
+            (agreement.options || []).forEach(function (op) { if (op.key !== agreement.recommended) altOp = op; });
+            if (altOp) whySelf += ' · ' + altOp.label + ' ' + altOp.title + ' ' + won(altOp.total_krw) + ' 가정 포함';
+            whySelf += ') — 취소료율·객실 요금은 사장님 기준 확인 전 가정, 확정은 사장님 승인 후';
+          } else if (agreement && agreement.kind === 'purchase') {
+            whySelf += ' · 품목 ' + agreement.items.length + '건 합계 (비교표와 일치)';
+          }
+          whySelf += ' — 승인 시 조건 확정';
+          selfNoLimitApproval = true;
+          approvals.push({
+            owner_agent_id: aid(p), owner_name: p.owner_name, kind: 'money',
+            title: '지출 승인 · ' + won(planAmount),
+            reason: whySelf,
+            amount_krw: Number(planAmount)
+          });
         }
       });
       var perPerson = null;
@@ -848,11 +1098,35 @@
       moneyState = approvals.some(function (a) { return a.kind === 'money'; }) ? 'approval' :
         ((overBudget.length || conflicts.some(function (c) { return c.kind === 'budget' || c.kind === 'per_person' || c.kind === 'budget_directive'; })) ? 'conflict' : 'agreed');
       moneyValue = won(planAmount);
-      moneyNote = amountSource === 'proposal' ? '요청 합계' : (amountSource === 'negotiated' ? '합의 합계(정정 반영)' : '견적 합계');
-      if (moneyState === 'approval') moneyNote += ' · 승인 한도 초과';
+      moneyNote = amountSource === 'proposal' ? '요청 합계' : ((amountSource === 'negotiated' || amountSource === 'agreement') ? '합의 합계(정정 반영)' : '견적 합계');
+      if (moneyState === 'approval') moneyNote += (selfNoLimitApproval ? ' · 의장 승인 대기' : ' · 승인 한도 초과');
       else if (moneyState === 'conflict') moneyNote += ' · 예산 상한 초과';
       else if (moneyState === 'agreed') moneyNote += ' · 예산·승인 한도 이내';
       items.push({ key: 'budget', label: '금액·예산', value: moneyValue, state: moneyState, note: moneyNote });
+      /* v69 — 예산 판정은 합의 합계(planAmount) 기준: 이내 + 잔액 / 초과 + 초과액 */
+      if (budgetVal !== null) {
+        if (planAmount <= budgetVal) {
+          items.push({ key: 'budget_cap', label: '예산', value: won(budgetVal) + ' 이내', state: 'agreed',
+            note: '합의 합계 ' + won(planAmount) + ' · 잔액 ' + won(budgetVal - planAmount) });
+        } else {
+          items.push({ key: 'budget_cap', label: '예산 초과', value: '+' + won(planAmount - budgetVal), state: 'conflict',
+            note: '예산 ' + won(budgetVal) + ' · 합의 합계 ' + won(planAmount) + ' 기준 ' + won(planAmount - budgetVal) + ' 초과' });
+        }
+      }
+      if (agreement && agreement.kind === 'purchase') {
+        var purchBlocked = conflicts.some(function (x) { return x.kind === 'budget' || x.kind === 'per_person' || x.kind === 'budget_directive'; });
+        items.push({ key: 'agreement', label: '합의 품목',
+          value: agreement.items.map(function (it) { return it.label + ' ' + won(it.total_krw); }).join(' · '),
+          state: purchBlocked ? 'conflict' : (approvals.some(function (a) { return a.kind === 'money'; }) ? 'approval' : 'agreed'),
+          note: '품목별 합의 금액 · 합계 ' + won(planAmount) });
+      } else if (agreement && agreement.kind === 'lodging') {
+        var altOp2 = null;
+        (agreement.options || []).forEach(function (op) { if (op.key !== agreement.recommended) altOp2 = op; });
+        items.push({ key: 'agreement', label: '숙박 조율',
+          value: agreement.plan_label + ' ' + won(agreement.plan_total_krw) + (altOp2 ? (' · ' + altOp2.label + ' ' + won(altOp2.total_krw) + '(가정)') : ''),
+          state: 'provisional',
+          note: agreement.remaining_people + '명 · ' + agreement.nights + '박' + (altOp2 ? (' · ' + altOp2.title + ' 요금·취소료는 가정') : '') });
+      }
     } else {
       var pp = participants.filter(function (p) { return p.criteria.per_person_cap_krw; })
         .map(function (p) { return [p, p.criteria.per_person_cap_krw]; });
@@ -889,14 +1163,64 @@
     var budgetBlocked = conflicts.some(function (x) {
       return x.kind === 'budget' || x.kind === 'per_person' || x.kind === 'budget_directive';
     });
-    function criteriaBits(c) {
+    function criteriaBits(c, showSchedule) {
       var bits = [];
-      if (c.allowed_dates && c.allowed_dates.length) bits.push('가능 ' + shortDates(c.allowed_dates));
-      if (c.preferred_place) bits.push(c.preferred_place);
+      if (showSchedule) {
+        if (c.allowed_dates && c.allowed_dates.length) bits.push('가능 ' + shortDates(c.allowed_dates));
+        if (c.preferred_place) bits.push(c.preferred_place);
+      }
       if (c.budget_cap_krw !== null && c.budget_cap_krw !== undefined) bits.push('예산 상한 ' + won(c.budget_cap_krw));
       if (c.approval_limit_krw !== null && c.approval_limit_krw !== undefined) bits.push('승인 한도 ' + won(c.approval_limit_krw));
       if (c.forbidden && c.forbidden.length) bits.push('금지 ' + c.forbidden.slice(0, 3).join('·'));
       return bits;
+    }
+
+    /* v69 — 구조화한 합의 조건 행(구매 품목 / 숙박 유지·변경안)을 비교표 앞에 붙인다. */
+    var agreeRows = [];
+    if (agreement && agreement.kind === 'purchase') {
+      agreement.items.forEach(function (it, ix) {
+        agreeRows.push({
+          agent_id: 'agree_item_' + ix, owner: it.label, badge: '합의 품목', kind: 'agreement',
+          item: (agreement.product ? agreement.product + ' ' : '') + numFmt(it.qty) + (it.unit || '개') + ' × ' + won(it.unit_price_krw),
+          condition: it.note || '',
+          amount: won(it.total_krw), amount_label: '소계',
+          kvpairs: [['수량·단가', numFmt(it.qty) + (it.unit || '개') + ' × ' + won(it.unit_price_krw)], ['소계', won(it.total_krw)]],
+          vat: '—', valid_until: '—', lead_time: '—',
+          verdict: budgetBlocked ? '미결(예산 초과)' : '기준 내', tone: budgetBlocked ? 'bad' : 'ok'
+        });
+      });
+      if (agreement.items.length >= 2) {
+        var budgetCond = '';
+        if (budgetVal !== null) {
+          budgetCond = planAmount <= budgetVal
+            ? ('예산 ' + won(budgetVal) + ' 이내 · 잔액 ' + won(budgetVal - planAmount))
+            : ('예산 ' + won(budgetVal) + ' ' + won(planAmount - budgetVal) + ' 초과');
+        }
+        agreeRows.push({
+          agent_id: 'agree_total', owner: '합계', badge: '합의 합계', kind: 'agreement',
+          item: agreement.items.map(function (it) { return it.label; }).join(' + ') + ' 합계',
+          condition: budgetCond,
+          amount: won(planAmount), amount_label: '합계',
+          kvpairs: [['합계', won(planAmount)]].concat(budgetCond ? [['예산', budgetCond]] : []),
+          vat: '—', valid_until: '—', lead_time: '—',
+          verdict: budgetBlocked ? '미결(예산 초과)' : '기준 내', tone: budgetBlocked ? 'bad' : 'ok'
+        });
+      }
+    } else if (agreement && agreement.kind === 'lodging') {
+      agreement.options.forEach(function (op) {
+        var cancelTxt = op.cancel_fee_krw ? (won(op.cancel_fee_krw) + (op.mode === 'change' ? '(가정)' : '')) : '0원';
+        var condBits = ['취소료 ' + cancelTxt, '1인당 ' + won(op.per_person_krw)];
+        if (op.assumptions && op.assumptions.length) condBits.push(op.assumptions.join(' · '));
+        agreeRows.push({
+          agent_id: 'agree_opt_' + op.key, owner: op.label, badge: op.key === agreement.recommended ? '추천' : '대안', kind: 'agreement',
+          item: op.title + ' · 방 배정 ' + op.room_plan,
+          condition: condBits.join(' · '),
+          amount: won(op.total_krw), amount_label: '총요금' + (op.mode === 'change' ? '(가정 포함)' : ''),
+          kvpairs: [['총요금', won(op.total_krw)], ['취소료', cancelTxt], ['1인당', won(op.per_person_krw)], ['방 배정', op.room_plan]],
+          vat: '—', valid_until: '—', lead_time: '—',
+          verdict: op.key === agreement.recommended ? '추천 · 계산표' : '가정 계산', tone: op.key === agreement.recommended ? 'ok' : 'warn'
+        });
+      });
     }
 
     participants.forEach(function (p) {
@@ -947,7 +1271,7 @@
         }
         row = {
           agent_id: aid(p), owner: p.owner_name, badge: null, kind: 'proposal',
-          item: criteriaBits(c).join(' · '),
+          item: criteriaBits(c, kind === 'schedule').join(' · '),
           condition: pcond,
           amount: amountUnclear ? '최신 금액 확인 필요' : won(propEff),
           amount_label: amountUnclear ? '금액 확인' : ((totalVal !== null && singleProp) ? '합의 합계' : '제안 금액'),
@@ -957,8 +1281,8 @@
         else if (mineCf.length || budgetBlocked) { row.verdict = '미결(예산 초과)'; row.tone = 'bad'; }
         else if (mineAp.length || moneyApprovals.length) { row.verdict = '주인 승인 필요'; row.tone = 'warn'; }
         else { row.verdict = '기준 내'; row.tone = 'ok'; }
-      } else {
-        var bits = criteriaBits(c);
+      } else if (kind === 'schedule' && !agreement) {
+        var bits = criteriaBits(c, true);
         row = {
           agent_id: aid(p), owner: p.owner_name, badge: null, kind: 'criteria', item: bits.join(' · '),
           condition: c.notes || '',
@@ -968,14 +1292,25 @@
         if (mineCf.length) { row.verdict = '미결(기준 충돌)'; row.tone = 'bad'; }
         else if (mineAp.length) { row.verdict = '주인 승인 필요'; row.tone = 'warn'; }
         else { row.verdict = '기준 내'; row.tone = 'ok'; }
+      } else {
+        /* v69 — 대화와 무관한 시드 기준 행은 비교표에 넣지 않는다(품목·견적·제안 행만). */
+        return;
       }
       compare.push(row);
     });
+    if (agreeRows.length) compare = agreeRows.concat(compare);
 
     /* ---------- 5) 판정 ---------- */
+    var noTerms = (!agreement && planAmount === null && !approvals.length && !conflicts.length &&
+      !compare.length && !(directive && directive.kind !== 'note'));
+    if (noTerms) {
+      /* 대화로 합의된 조건이 없으면 시드 기본값 대신 '합의 없음'으로 보여 준다. */
+      items.push({ key: 'agreement', label: '합의', value: '합의 없음', state: 'none', note: '대화에서 합의된 조건이 아직 없습니다' });
+    }
     var verdict;
     if (approvals.length) verdict = 'pending';
     else if (conflicts.length) verdict = 'conflict';
+    else if (noTerms) verdict = 'none';
     else verdict = 'agreed';
 
     var headBits = [];
@@ -985,10 +1320,11 @@
     var tail;
     if (verdict === 'pending') tail = '승인 대기 ' + approvals.length + '건';
     else if (verdict === 'conflict') tail = '미결 ' + conflicts.length + '건';
+    else if (verdict === 'none') tail = '합의 없음';
     else tail = '합의 완료';
     var headline = (headBits.length ? headBits.join(' · ') + ' — ' : '') + tail;
     var verdictLabel = verdict === 'pending' ? '승인 대기 ' + approvals.length + '건' :
-      verdict === 'conflict' ? '미결 ' + conflicts.length + '건' : '합의 완료';
+      verdict === 'conflict' ? '미결 ' + conflicts.length + '건' : (verdict === 'none' ? '합의 없음' : '합의 완료');
 
     var votesCount = {};
     Object.keys(votes).forEach(function (d) { votesCount[d] = votes[d].length; });
@@ -1001,6 +1337,7 @@
       negotiated_total_krw: totalVal,
       negotiation_status: totalStatus,
       negotiation_candidates: totalCandidates,
+      agreement: agreement,
       relevant_offer_agent_ids: relevantOffers.map(function (p) { return aid(p); }),
       votes: votesCount,
       credit_preview: creditPreview(compare, approvals)
@@ -1318,6 +1655,7 @@
     parseDirective: parseDirective,
     parseNotes: parseNotes,
     extractNegotiation: extractNegotiation,
+    parseAgreement: parseAgreement,
     lineItemPairs: lineItemPairs,
     placeTokensOf: placeTokensOf,
     creditPreview: creditPreview,

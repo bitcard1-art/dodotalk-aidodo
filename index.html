@@ -121,6 +121,7 @@
   .it.approval{background:var(--amber-soft);border-color:#fde68a;color:#92400e}
   .it.provisional{background:#fff7ed;border-color:#fdba74;color:#9a3412}
   .it.conflict{background:var(--red-soft);border-color:#fecaca;color:#991b1b}
+  .it.none{background:var(--slate-soft);border-color:#e2e8f0;color:#475569}
   .aprbox{margin-top:7px;border-top:1px dashed var(--line);padding-top:6px}
   .apr{display:flex;gap:6px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #f1f5f9}
   .apr:last-child{border-bottom:0}
@@ -863,7 +864,7 @@
 <body>
 <div id="app"><div class="empty">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
-<script src="/engine.js?v=68"></script>
+<script src="/engine.js?v=69"></script>
 <script>
 (function(){
   var E = window.AICREngine;
@@ -891,7 +892,10 @@
 
   /* ================= 브라우저 로컬 저장 + 결정론 조율 상태 ================= */
   var CHAT_V = 2; /* v2: 대화 말풍선은 누적 전용 — 자동 조율 문구·앵무새 삭제 */
-  function freshStore(){ return { v:1, chat_v:CHAT_V, agents:jcopy(E.SEED.agents), rooms:[], trace_seq:0, criteria_history:[] }; }
+  /* 2026-12-30 v69 — 구버전 시드 기본값(승인 한도·제안 금액·가능 일정 등)이 저장소에 남아 카드에 뜨지 않게
+     한 번만 정본 SEED 기준으로 되돌린다(주인이 직접 수정한 기준은 보존). */
+  var SEED_REV = 69;
+  function freshStore(){ return { v:1, chat_v:CHAT_V, seed_rev:SEED_REV, agents:jcopy(E.SEED.agents), rooms:[], trace_seq:0, criteria_history:[] }; }
   function loadStoredStore(){
     try{
       var raw = localStorage.getItem(STORE_KEY);
@@ -1068,8 +1072,9 @@
     if(pending_n) stt='pending';
     else if(aprs.some(function(a){return a.status==='rejected';})) stt='hold';
     else if(conflict_n) stt='conflict';
+    else if(summary.verdict === 'none') stt='none';
     else stt='agreed';
-    var label = stt==='pending' ? ('승인 대기 '+pending_n+'건') : stt==='hold' ? '보류(반려)' : stt==='conflict' ? ('미결 '+conflict_n+'건') : '합의 완료';
+    var label = stt==='pending' ? ('승인 대기 '+pending_n+'건') : stt==='hold' ? '보류(반려)' : stt==='conflict' ? ('미결 '+conflict_n+'건') : stt==='none' ? '합의 없음' : '합의 완료';
     var core = summary.headline_core || '';
     var headline = core ? (core + ' — ' + label) : (summary.headline || '');
     return {
@@ -1088,7 +1093,7 @@
       return a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0;
     });
     var items = rows.map(function(r){ return roomSummaryRow(state, r); });
-    var order = {pending:0, hold:1, conflict:2, share:2, agreed:3};
+    var order = {pending:0, hold:1, conflict:2, share:2, agreed:3, none:4};
     items.sort(function(a,b){
       var oa = order[a.status]===undefined?9:order[a.status];
       var ob = order[b.status]===undefined?9:order[b.status];
@@ -1134,13 +1139,14 @@
       summary.items = summary.items || []; summary.compare = summary.compare || []; summary.conflicts = [];
     } else {
       stt = roomStateFromApprovals(aprList);
-      if(stt===null) stt = conflict_n ? 'conflict' : 'agreed';
+      if(stt===null) stt = conflict_n ? 'conflict' : ((summary.verdict==='none') ? 'none' : 'agreed');
       pending_n = aprList.filter(function(a){ return a.status==='pending'; }).length;
-      label = stt==='pending' ? ('승인 대기 '+pending_n+'건') : stt==='hold' ? '보류(반려)' : stt==='conflict' ? ('미결 '+conflict_n+'건') : '합의 완료';
+      label = stt==='pending' ? ('승인 대기 '+pending_n+'건') : stt==='hold' ? '보류(반려)' : stt==='conflict' ? ('미결 '+conflict_n+'건') : stt==='none' ? '합의 없음' : '합의 완료';
       summary.verdict = stt; summary.verdict_label = label;
       if(summary.headline_core) summary.headline = summary.headline_core + ' — ' + label;
     }
     (summary.compare||[]).forEach(function(row){
+      if(row.kind === 'agreement'){ return; } /* v69 — 합의 품목·숙박 안 행은 참여자 AI 기준 행이 아니다(배지·직함 덮어쓰지 않음) */
       var ag = agents[row.agent_id] || {};
       row.badge = badgeFor(ag);
       row.owner_title = ag.owner_title;
@@ -1310,7 +1316,7 @@
     var totalStatus = neg ? neg.total_status : (totalVal !== null ? 'confirmed' : 'none');
     if(totalStatus === 'none' && totalVal !== null) totalStatus = 'confirmed';
     var budgetVal = (neg && neg.budget_value_krw !== null && neg.budget_value_krw !== undefined) ? neg.budget_value_krw : (dInfo ? dInfo.budget_value_krw : null);
-    var ev = E.evaluate(parts, topic, directive, { budget_value_krw: budgetVal, total_value_krw: totalVal, total_status: totalStatus, total_candidates: (neg && neg.total_candidates) || [] });
+    var ev = E.evaluate(parts, topic, directive, { budget_value_krw: budgetVal, total_value_krw: totalVal, total_status: totalStatus, total_candidates: (neg && neg.total_candidates) || [], agreement: (neg && neg.agreement) || null });
     delete ev.votes;
     if(directive) ev.directive = directive;
     var ts = nowKst();
@@ -1448,6 +1454,22 @@
     return {changed:true, agent:ag};
   }
 
+  function migrateSeedV69(st){
+    if(st.seed_rev === SEED_REV) return false;
+    var edited = {};
+    (st.criteria_history || []).forEach(function(h){ if(h && h.internal_agent_id) edited[h.internal_agent_id] = 1; });
+    var seedById = {};
+    (E.SEED.agents || []).forEach(function(a){ seedById[a.internal_agent_id] = a; });
+    (st.agents || []).forEach(function(a){
+      if(!a || !seedById[a.internal_agent_id]) return;
+      if(a.criteria_updated_at || edited[a.internal_agent_id]) return; /* 주인이 직접 바꾼 기준은 보존 */
+      a.criteria = jcopy(seedById[a.internal_agent_id].criteria);
+      a.criteria_hash = E.criteriaHash(a.criteria);
+    });
+    st.seed_rev = SEED_REV;
+    return true;
+  }
+
   function ensureStore(){
     if(S.state) return S.state;
     var st = loadStoredStore();
@@ -1461,9 +1483,10 @@
       S.state = st;
       var chM = migrateStore(st);
       var chH = migrateHeads13(st);
+      var chS = migrateSeedV69(st);
       var chC = false;
       (st.rooms||[]).forEach(function(r){ if(!r.case_id){ r.case_id = makeCaseId(r.room_id); chC = true; } });
-      if(chM || chH || chC) saveStore();
+      if(chM || chH || chS || chC) saveStore();
     }
     return S.state;
   }
@@ -1505,6 +1528,7 @@
     if(r.status==='pending') label='승인'+(r.pending_count?' '+r.pending_count:'');
     else if(r.status==='agreed') label='합의';
     else if(r.status==='conflict') label='미결'+(r.conflict_count?' '+r.conflict_count:'');
+    else if(r.status==='none') label='합의 없음';
     else label='보류';
     return '<span class="chip '+cls+'">'+esc(label)+'</span>';
   }
@@ -3062,6 +3086,7 @@
       return a0.reason+tail;
     }
     if(st==='hold') return '주인 반려가 있어 보류 상태입니다';
+    if(st==='none') return '대화에서 합의된 조건이 아직 없습니다 — 품목·금액·일정을 말해 주세요';
     if(st==='conflict' && cfs.length) return cfs[0].detail + (cfs.length>1 ? (' 외 '+(cfs.length-1)+'건') : '');
     var good = (s.items||[]).filter(function(it){ return it.state==='agreed'||it.state==='provisional'; });
     if(good.length) return good.map(function(it){ return it.label+' '+it.value; }).join(' · ') + ' — 모든 참여 기준 이내, 승인 필요 없음';
@@ -3082,7 +3107,7 @@
     }
     h += '<div class="items">';
     (s.items||[]).forEach(function(it){
-      var cls = it.state==='agreed'?'agreed': it.state==='approval'?'approval': it.state==='provisional'?'provisional':'conflict';
+      var cls = it.state==='agreed'?'agreed': it.state==='approval'?'approval': it.state==='provisional'?'provisional': it.state==='none'?'none':'conflict';
       h += '<span class="it '+cls+'"><b>'+esc(it.label)+'</b>'+esc(it.value)+'</span>';
     });
     h += '</div>';
@@ -3569,7 +3594,7 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v68-locked-guest-20261230';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v69-negotiation-sync-20261230';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
   function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v67'; }
   function loadSwMeta(){
@@ -3819,11 +3844,17 @@
 
     var offer = null;
     cmp.some(function(r){ if(r.kind==='offer'){ offer = r; return true; } return false; });
+    var agrRows = cmp.filter(function(r){ return r.kind==='agreement'; });
     var terms = '';
     if(offer){
       terms = esc(offer.owner)+' · '+esc(offer.item)+' · '+esc(offer.amount||'—')
         + ' · 부가세 '+esc(offer.vat||'—')+' · 유효기간 '+esc(offer.valid_until||'—')+' · 납기 '+esc(offer.lead_time||'—');
       if(offer.condition) terms += '<span class="cc-sub">조건: '+esc(offer.condition)+'</span>';
+    } else if(agrRows.length){
+      terms = agrRows.map(function(r){
+        return esc(r.owner)+' · '+esc(r.item)+' · '+esc(r.amount||'—')
+          + (r.condition ? ' <span class="cc-sub">'+esc(r.condition)+'</span>' : '');
+      }).join('<br>');
     } else {
       var bIt = null; (s.items||[]).forEach(function(it){ if(it && it.key==='budget' && !bIt) bIt = it; });
       if(bIt) terms = esc(bIt.label+' '+bIt.value) + (bIt.note ? '<span class="cc-sub">'+esc(bIt.note)+'</span>' : '');
@@ -3834,6 +3865,7 @@
     if(room.status==='pending') outcome = '승인 대기 '+aprs.filter(function(a){ return a.status==='pending'; }).length+'건 — 승인 시 조건 확정, 반려 시 보류';
     else if(room.status==='hold') outcome = '주인 반려 — 조건을 조정한 뒤 다시 조율(🔁) 필요';
     else if(room.status==='conflict') outcome = '미결 '+cfs.length+'건 — 기준 조정 또는 사람 직접 지시로 해소';
+    else if(room.status==='none') outcome = '아직 합의된 조건 없음 — 대화로 품목·금액·일정을 조율해 주세요';
     else outcome = '합의 완료 — 다음: 계약·발주는 별도 절차 (이 방은 사전 조율 기록)';
 
     return { cid: cid, why: why, evidence: evidence, decisionHtml: decisionHtml, terms: terms, outcome: outcome };
@@ -3880,7 +3912,7 @@
     if((s.items||[]).length){
       h += '<div class="items">';
       (s.items||[]).forEach(function(it){
-        var cls = it.state==='agreed'?'agreed': it.state==='approval'?'approval': it.state==='provisional'?'provisional':'conflict';
+        var cls = it.state==='agreed'?'agreed': it.state==='approval'?'approval': it.state==='provisional'?'provisional': it.state==='none'?'none':'conflict';
         h += '<span class="it '+cls+'"><b>'+esc(it.label)+'</b>'+esc(it.value)+'</span>';
       });
       h += '</div>';
@@ -3932,11 +3964,16 @@
         var vc = r.tone==='ok'?'ok':r.tone==='warn'?'warn':r.tone==='bad'?'bad':'';
         var bcls = (r.badge==='내 내부 AI'||r.badge==='내 AI') ? '' : ' other';
         var isOffer = r.kind==='offer';
-        var grid = isOffer
-          ? cmpKv(r.amount_label||'금액',r.amount)+cmpKv('부가세',r.vat)+cmpKv('유효기간',r.valid_until)+cmpKv('납기',r.lead_time)
-          : (r.kind==='proposal'
-            ? cmpKv(r.amount_label||'제안 금액',r.amount)+cmpKv('부가세','—')
-            : cmpKv(r.amount_label||'승인 한도',r.amount)+cmpKv('제시 견적','없음'));
+        var grid;
+        if(r.kvpairs && r.kvpairs.length){
+          grid = r.kvpairs.map(function(kv){ return cmpKv(kv[0], kv[1]); }).join('');
+        } else if(isOffer){
+          grid = cmpKv(r.amount_label||'금액',r.amount)+cmpKv('부가세',r.vat)+cmpKv('유효기간',r.valid_until)+cmpKv('납기',r.lead_time);
+        } else if(r.kind==='proposal'){
+          grid = cmpKv(r.amount_label||'제안 금액',r.amount)+cmpKv('부가세','—');
+        } else {
+          grid = cmpKv(r.amount_label||'승인 한도',r.amount)+cmpKv('제시 견적','없음');
+        }
         h += '<div class="cmp-card">'
           + '<div class="cc-top"><div class="cc-who"><b>'+esc(r.owner)+'</b>'
           + (r.d_code?'<small>'+esc(r.d_code)+'</small>':'')
@@ -4464,10 +4501,16 @@
     return extTalkL5Promise[agentId];
   }
   function extTalkWireSummary(doc, agent){
+    /* 2026-12-30 v69 — 조율안 계산 규칙: 예약·주문·숙박 변경 같은 조율 요청에 안별 계산표 제시를 허용하되,
+       사장님 기준(취소료율·객실 요금)이 없으면 지어내지 말고 '가정'으로 표시해 계산·확정은 사장님 승인으로 넘긴다. */
+    var NEGOTIATION_RULE = '⑦ 조율안 계산: 예약·주문·숙박 변경이나 분할 구매 같은 조율 요청은 안별 계산표(방 배정·총요금·차액·취소료·1인당 부담)로 제시할 수 있다. 사장님 기준(취소료율·객실 요금 등)이 확인되지 않으면 지어내지 말고 "가정"이라고 표시해 계산하고, 확정은 사장님·담당자 승인으로 올린다(실제 발송·결제·계약은 하지 않는다)';
     try{
       var ex = doc && doc.external_intake;
       if(ex && ex.wire_summary){
-        return Array.isArray(ex.wire_summary) ? ex.wire_summary.join('\n') : String(ex.wire_summary);
+        var lines = Array.isArray(ex.wire_summary) ? ex.wire_summary.slice() : [String(ex.wire_summary)];
+        var joined = lines.join('\n');
+        if(joined.indexOf('조율안 계산') < 0){ lines.push(NEGOTIATION_RULE); }
+        return lines.join('\n');
       }
     }catch(e){}
     var name = (agent && agent.owner_name) || '';
@@ -4480,7 +4523,8 @@
       '③ 먼저 인사·공감, 중학생도 알아듣는 쉬운 우리말 존댓말 카톡체 1~2문장. 번호 목록·보고서체·[액션] 금지. 영어 약어는 쉬운 말로 쓴다',
       '④ 모르는 수치·조건은 지어내지 말고 확인 후 답변드리겠다고 정직하게 답한다',
       '⑤ 확인된 사실만 안내하며 계약·인증·성과는 보장하지 않는다',
-      '⑥ 내부 용어(TRACE, 정본, 승인선, 도도 광장 등)와 내부 브랜드명은 절대 쓰지 않는다. 상대를 \'대표님·의장님\'이라 부르지 않고 \'고객님\'으로 부른다'
+      '⑥ 내부 용어(TRACE, 정본, 승인선, 도도 광장 등)와 내부 브랜드명은 절대 쓰지 않는다. 상대를 \'대표님·의장님\'이라 부르지 않고 \'고객님\'으로 부른다',
+      NEGOTIATION_RULE
     ].join('\n');
   }
   function extTalkCounterpartLine(doc){
@@ -4500,8 +4544,12 @@
     if(q.length > 420) q = q.slice(0, 419) + '…';
     var lines = sum.split('\n');
     var head = lines[0], body = lines.slice(1);
-    while(body.length > 1 && build(head + '\n' + body.join('\n')).length > max){ body.pop(); }
-    var w = build(head + '\n' + body.join('\n'));
+    /* v69 — 상한(960자)에 걸려도 조율안 계산 규칙(마지막 줄)은 남기고 앞의 일반 줄부터 줄인다. */
+    var keepRule = [];
+    if(body.length && body[body.length-1].indexOf('조율안 계산') >= 0) keepRule.push(body.pop());
+    function bodyBuild(){ return head + '\n' + body.join('\n') + (keepRule.length ? ('\n' + keepRule.join('\n')) : ''); }
+    while(body.length > 1 && build(bodyBuild()).length > max){ body.pop(); }
+    var w = build(bodyBuild());
     return w.length > max ? w.slice(0, max) : w;
   }
   function externalLocalReply(agent, text){
@@ -4529,7 +4577,26 @@
     var org = agent.organization || '';
     var role = agent.role_summary || agent.owner_title || '';
     function has(re){ return re.test(t); }
-    /* 이동수 이사님 layers_5 기준의 정직한 오프라인 폴백 (판크 응답 실패 시에만) */
+    /* 2026-12-30 v69 — 조율안 계산 응답(오프라인 폴백): 숙박 변경 · 분할 구매를 구조화해 계산표로 답한다.
+       사장님 기준(취소료율·객실 요금)이 없으면 '가정'으로 표시하고 확정은 승인으로 넘긴다. */
+    if(E.parseAgreement){
+      try{
+        var ag = E.parseAgreement(t);
+        if(ag && ag.kind === 'lodging'){
+          var lines = ['숙박 변경 조율안을 계산해 봤어요.'];
+          ag.options.forEach(function(op){
+            lines.push(op.label + ' ' + op.title + ' → 방 배정 ' + op.room_plan + ' · 총요금 ' + won(op.total_krw) + ' · 취소료 ' + (op.cancel_fee_krw ? (won(op.cancel_fee_krw) + '(가정)') : '0원') + ' · 1인당 ' + won(op.per_person_krw));
+            if(op.assumptions && op.assumptions.length) lines.push('  · ' + op.assumptions.join(' / '));
+          });
+          lines.push('추천은 ' + ag.plan_label + ' ' + won(ag.plan_total_krw) + '예요. 취소료율·다른 객실 요금은 사장님 기준이 확인되지 않아 가정으로 계산했고, 확정은 사장님 승인으로 올릴게요.');
+          return lines.join('\n');
+        }
+        if(ag && ag.kind === 'purchase'){
+          var pbits = ag.items.map(function(it){ return it.label + ' ' + String(it.qty).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (it.unit || '개') + '×' + won(it.unit_price_krw) + '=' + won(it.total_krw); }).join(', ');
+          return pbits + ' — 합계 ' + won(ag.total_krw) + '입니다. 비교표에 정리했고, 확정은 승인으로 올릴게요.';
+        }
+      }catch(e0){}
+    }
     if(agent.internal_agent_id === LEEDONGSU_AGENT_ID){
       if(has(/누구|의장|알고|알아/)) return '네 의장님, (주)케이알시스 의장님이신 이영도 대표님이시죠. 저는 케이알시스 전략영업본부 이동수입니다.';
       if(has(/영업|현황|실적|매출|수치|계약|견적|단가|예산/)) return '의장님, 케이알시스 영업 현황의 구체적인 수치·계약 조건은 확인 후 보고드리겠습니다.';
