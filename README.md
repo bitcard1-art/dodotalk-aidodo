@@ -169,3 +169,17 @@
   - `index.html`: `/engine.js?v=67` 캐시 버스터 강제 갱신, `APP_SW_VERSION_FALLBACK`·`sw.js` v67.
 - **보안/불변 유지**: `engine.js` SEED 금액 필드 숫자 리터럴 0건(TRACE-1715) · 하드코딩 금액 리터럴 0건 · 외부 손님 화면 승인 한도 비노출.
 - **검증**: `work/dodotalk-qa/qa_v67_negotiation_sync.py local|live` 390×844 — **43/43 PASS** (구버전 localStorage + `?talk=d2` 실제 화면: 자연어 분할 938,400원 · 93만 원 930,000원 · AI 답장 총 938,400원 · 모호 금액 칩 · 승인 카드 `지출 승인 · 938,400원` · 기존 대화 소급 동기화). 기존 `qa_engine_seed_security.py local` **36/36 PASS**. 캡처 `downloads/dodotalk-v67-sync-390.png`.
+
+## 🔒 관계자 · B2B 전용 잠금 — 일반인·비로그인 노출 차단 (2026-12-30 · SW v68)
+
+- **지시** (2026-12-30 14:32, 이영도 의장): "도도톡은 일반 사람한테 오픈하면 안 돼. 내부 정보야." · "B2B 간 거래일 때만 마이도도가 상담하는 거야."
+- **잠금 화면 (`renderGate`)**: 비로그인·일반(비관리자) 방문자가 `/` 를 열면 **`🔒 관계자 · B2B 전용`** 카드만 표시 — 내부 13명 본부장 명단·대화 목록·탭바·사이드바·이영도 시드·도도 광장·승인 한도·☰ 내부 시트 **0글자**.
+  - 관계자 = AIDODO 통합로그인 관리자(의장) 세션(`brProbe` → `/v1/account/session` + `/v1/admin/boardroom/meta`, `S.br.available`)일 때만 열린다.
+  - `[관계자 로그인]` → 세션 재확인 후 없으면 `https://cloud.aidodo.kr/account/?next=<현재 주소>` 로 이동(로그인 뒤 이 주소로 복귀). 로그아웃 즉시 잠금 화면으로 돌아간다.
+  - 잠금 중에는 `renderHome`·`renderRoom`·`renderSheet`·`enterRoom` 이 비관계자에게 내부 화면을 그리지 않고, `open-sheet` 등 내부 동작(`GUEST_BLOCK_ACTIONS`)도 막는다(강제 클릭해도 시트 0).
+- **B2B 직통 상담 `?talk=d2` (외부 손님)**: 그 담당자와의 **1:1 상담 창구만** 최소 노출 — 헤드라인 `유진서 본부장과 직접 상담`, 첫 인사, 메시지 입력뿐. **☰ 내부 시트 없음**(다른 12명 본부장·승인 한도·도도 광장·이영도 시드 0글자). 관계자(관리자) 세션이 있을 때만 ☰ 가 붙는다.
+  - 없는 상담 코드(`?talk=zzzz`) → 홈 대신 잠금 화면. 비로그인 새로고침은 직전에 연 B2B 상담방(`ext_talk`)만 복원하고 내부 방은 열지 않는다.
+- **초대 링크 `?join=CODE`**: 잠금 카드 위에 6자리 입장 시트만 → 입장하면 그 공유 방 하나만(☰ 없음 · `guest_joined`).
+- **검색 비공개**: `<meta name="robots" content="noindex,nofollow">` + `<meta name="googlebot" content="noindex,nofollow">` + `robots.txt` Disallow `/`.
+- **검증**: `work/dodotalk-qa/qa_v68_locked_gate.py local|live` **47/47 PASS** (비로그인 잠금·`?talk=d2` 손님·`?join=`·관계자 홈·로그아웃·☰ 강제 호출 차단 · 390×844 가로 밀림 0) · `qa_engine_seed_security.py` **36/36** · `qa_v67_negotiation_sync.py` **43/43** · `qa_talk_direct.py` **32/32**. 캡처 `downloads/dodotalk-locked-390.png` · `downloads/dodotalk-talk-d2-guest-390.png`.
+- 참고: `qa_engine_seed_security.py`·`qa_v67_negotiation_sync.py`·`qa_talk_direct.py` 는 잠금 게이트 도입에 맞춰 **관리자 세션 목(`/v1/account/session` authenticated+isAdmin, `/v1/admin/boardroom/meta` ok)** 을 라우트 목으로 넣고, `?talk=zzzz` 기대값만 잠금 화면으로 갱신했다(기능 단언은 그대로).
