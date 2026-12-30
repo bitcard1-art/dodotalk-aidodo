@@ -415,7 +415,9 @@
       var pairs = lineItemPairs(seg);
       if (!pairs.length) return;
       pairs.forEach(function (pr) {
-        var label = seg.slice(0, pr.index).replace(/^[\s·•\-:]+/, '').replace(/[\s·•\-:]+$/, '').trim();
+        var lb = seg.slice(0, pr.index).replace(/^[\s·•\-:]+/, '');
+        if (/[.!?。！？]/.test(lb)) { var lbParts = lb.split(/[.!?。！？]/); lb = lbParts[lbParts.length - 1]; }
+        var label = lb.replace(/[\s·•\-:]+$/, '').trim();
         var tail = seg.slice(pr.end);
         var note = null, exp = null;
         var mn = tail.match(/^\s*\(([^)]{1,24})\)/);
@@ -485,21 +487,21 @@
     if (!nights || !(nights > 0)) nights = 1;
     var initM = t.match(/(\d+)\s*명/);
     var initialPeople = initM ? parseInt(initM[1], 10) : null;
-    var cancelM = t.match(/(\d+)\s*명\s*(?:이\s*)?(?:먼저\s*)?취소/);
+    var cancelM = t.match(/(\d+)\s*명\s*(?:이\s*|가\s*)?(?:먼저\s*)?(?:취소|빠지|빠져|빠졌|불참|캔슬)/) || t.match(/(?:취소|빠진|불참)[^0-9]{0,6}(\d+)\s*명/);
     var cancelPeople = cancelM ? parseInt(cancelM[1], 10) : null;
-    var remainM = t.match(/취소로\s*(\d+)\s*명/) || t.match(/(\d+)\s*명(?:이|으로|만)?\s*(?:됐|되었|남|가\s*됐)/);
+    var remainM = t.match(/(\d+)\s*명(?:이|으로|만)?\s*(?:됐|되었|남|가\s*됐)/) || t.match(/취소로\s*(\d+)\s*명/);
     var remainPeople = remainM ? parseInt(remainM[1], 10) : null;
     if (remainPeople === null && initialPeople !== null && cancelPeople !== null) remainPeople = initialPeople - cancelPeople;
     if (remainPeople === null) remainPeople = initialPeople;
     if (!(remainPeople > 0)) return null;
-    var nightM = t.match(/1박\s*(?:\d+\s*방\s*)?(?:당\s*|에\s*)?(\d[\d,.]*)\s*(만|천)?\s*원/);
+    var nightM = t.match(/1박(?:에|당)?\s*(?:(?:한|1|\d+)\s*방\s*)?(?:에|당)?\s*(\d[\d,.]*)\s*(만|천)?\s*원/);
     var nightly = nightM ? krwOf(nightM[1], nightM[2]) : null;
     var totalM = t.match(/총\s*(?:액|금액|요금)?\s*(\d[\d,.]*)\s*(만|천)?\s*원/);
     var baseTotal = totalM ? krwOf(totalM[1], totalM[2]) : null;
     if (baseTotal === null && nightly !== null) baseTotal = baseCount * nights * nightly;
     if (baseTotal === null || !(baseTotal > 0)) return null;
     if (nightly === null) nightly = Math.round(baseTotal / (baseCount * nights));
-    var daysM = t.match(/체크인\s*(\d+)\s*일\s*전/);
+    var daysM = t.match(/체크인\s*(\d+)\s*일\s*전/) || t.match(/(\d+)\s*일\s*전\s*(?:취소|연락|통보|알림)/);
     var daysBefore = daysM ? parseInt(daysM[1], 10) : null;
     /* 안(option) — ①② 표기 우선, 없으면 "2인실 2개 유지 / 3인실 1개 변경" 꼴 */
     var raws = [];
@@ -514,7 +516,7 @@
       optDefs.push({ cap: cap, count: cnt, mode: mode, idx: ix });
     });
     if (!optDefs.length) {
-      var reOpt = /(\d+)\s*인실\s*(\d+)\s*개\s*(유지|변경|취소|바꾸[^,.;·]*)/g, mo;
+      var reOpt = /(\d+)\s*인실\s*(\d+)\s*개\s*(?:로|으로|를|는|은)?\s*(유지|변경|취소|바꾸[^,.;·]*)/g, mo;
       while ((mo = reOpt.exec(t))) {
         optDefs.push({ cap: parseInt(mo[1], 10), count: parseInt(mo[2], 10), mode: /유지/.test(mo[3]) ? 'keep' : 'change', idx: optDefs.length });
       }
