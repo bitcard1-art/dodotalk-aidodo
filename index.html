@@ -3096,6 +3096,19 @@
     room.last_read_seq = room.msg_seq || 0;
     return m;
   }
+  /* AI 답장 끝에 붙이는 '계산표 기준' 한 줄 — 대화·계산표·승인 카드가 같은 room.negotiation 숫자를 말하게 한다(v70)
+     · 총요금만 적는다(1인당은 현재 인원 기준으로만 계산되는 계산표·승인 카드에서 보여 준다 — 과거 인원의 1인당 금액이 말풍선에 남지 않게). */
+  function negReplyNote(ag){
+    if(!ag) return '';
+    if(ag.kind === 'lodging'){
+      var bits = (ag.options||[]).map(function(op){ return op.label + ' ' + won(op.total_krw) + (op.mode === 'change' ? '(가정 포함)' : ''); });
+      return '※ 계산표 기준(' + ag.remaining_people + '명 · ' + ag.nights + '박): ' + bits.join(' / ') + ' — 화면의 계산표·승인 카드와 같은 숫자입니다.';
+    }
+    if(ag.kind === 'purchase'){
+      return '※ 계산표 기준: ' + (ag.items||[]).map(function(it){ return it.label + ' ' + won(it.total_krw); }).join(' · ') + ' — 합계 ' + won(ag.total_krw) + ' (화면 계산표·승인 카드와 같은 숫자)';
+    }
+    return '';
+  }
   function timelineInnerHtml(room, q){
     var h = '';
     (room.messages||[]).forEach(function(m){ h += bubbleHtml(m, q || ''); });
@@ -5389,6 +5402,13 @@
       try{
         var rm = findRoom(S.state, rid);
         if(rm){
+          /* v70 — AI 답장이 제나름 계산한 숫자로 말해도, 말풍선 끝에 '계산표 기준' 한 줄을 붙여
+             대화·계산표·승인 카드가 같은 room.negotiation 숫자를 말하게 맞춘다. */
+          try{
+            var negR = computeRoomNegotiation(rm);
+            var noteR = negR ? negReplyNote(negR.agreement) : '';
+            if(noteR && String(reply||'').indexOf('계산표 기준') < 0) reply = String(reply||'') + '\n' + noteR;
+          }catch(eNote){}
           var m = pushMsg(rm, { speaker_kind:'agent', agent_id: responder.internal_agent_id, badge:'상대 내부 AI',
             owner_name: responder.owner_name, text: reply, generator: gen });
           rm.last_gen = gen; rm.last_gen_reason = reason || null;
