@@ -468,8 +468,16 @@
     return parts.join(' + ');
   }
 
-  function parseLodgingAgreement(text) {
-    var t = String(text || '');
+  /* v70 — 숙박 조율을 대화 전체(사람 메시지 여러 개) 문맥으로 읽는다.
+     · 1차 "4명·2박3일·2인실 2개·1박 1방 10만 원·총 40만 원" → 뒤 메시지 "1명 취소해서 3명으로 줄었어요" / "4명 → 3명" /
+       "부모님 방 유지(2박) · 우리 방 취소"처럼 인원·객실이 바뀌면 최종 인원·확정 객실 수 기준으로 다시 계산한다.
+     · 1인당 금액은 항상 최종 인원(remaining_people) 기준으로만 계산하고 '(N명 기준·가정)'으로 표시한다.
+     · 객실 단가가 대화에 없으면 총액 나눔으로 지어내지 않고 '가정' + '사장님(숙소) 확인 후 확정'으로 표시한다. */
+  function parseLodgingThread(texts) {
+    var arr = [];
+    (texts || []).forEach(function (x) { var s = String(x || '').trim(); if (s) arr.push(s); });
+    if (!arr.length) return null;
+    var t = arr.join('\n');
     if (!/(인실|체크인|숙박)/.test(t)) return null;
     if (!/(\d+\s*박|체크인|인실)/.test(t)) return null;
     var roomM = t.match(/(\d+)\s*인실\s*(\d+)\s*개/);
@@ -485,17 +493,49 @@
       if (m) nights = parseInt(m[1], 10);
     }
     if (!nights || !(nights > 0)) nights = 1;
+
+    /* 인원 — 첫 메시지의 "N명"을 시작 인원으로 두고, 대화 순서대로 취소·변경을 반영한다. */
     var initM = t.match(/(\d+)\s*명/);
     var initialPeople = initM ? parseInt(initM[1], 10) : null;
-    var cancelM = t.match(/(\d+)\s*명\s*(?:이\s*|가\s*)?(?:먼저\s*)?(?:취소|빠지|빠져|빠졌|불참|캔슬)/) || t.match(/(?:취소|빠진|불참)[^0-9]{0,6}(\d+)\s*명/);
-    var cancelPeople = cancelM ? parseInt(cancelM[1], 10) : null;
-    var remainM = t.match(/(\d+)\s*명(?:이|으로|만)?\s*(?:됐|되었|남|가\s*됐)/) || t.match(/취소로\s*(\d+)\s*명/);
-    var remainPeople = remainM ? parseInt(remainM[1], 10) : null;
-    if (remainPeople === null && initialPeople !== null && cancelPeople !== null) remainPeople = initialPeople - cancelPeople;
-    if (remainPeople === null) remainPeople = initialPeople;
+    var KOR_NUM = { '한': 1, '두': 2, '세': 3, '네': 4 };
+    var events = [];
+    arr.forEach(function (s, si) {
+      var base = si * 1e6, mm, re;
+      /* "4명 → 3명" · "4명에서 3명" */
+      re = /(\d+)\s*명\s*(?:→|->|=>|⇒|에서)\s*(?:총\s*|단\s*)?(\d+)\s*명/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index, kind: 'remain', n: parseInt(mm[2], 10) });
+      /* "3명으로 줄었어요" · "3명이 됐어요" · "3명만 남았어요" · "3명으로 변경" · "3명 기준으로 다시 계산" */
+      re = /(\d+)\s*명\s*(?:으로|로|만|이|가)?\s*(?:줄|감소|내려|내림|줄어|줄었|줄이고|줄여|변경|조정|수정|바뀌|바뀐|바뀜|되|됐|되었|남|남았|남아|참석|확정)/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index + 1, kind: 'remain', n: parseInt(mm[1], 10) });
+      re = /(\d+)\s*명\s*(?:을|를)?\s*기준/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index + 1.2, kind: 'remain', n: parseInt(mm[1], 10) });
+      re = /(\d+)\s*명\s*(?:입니다|이에요|이요|임)/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index + 1.3, kind: 'remain', n: parseInt(mm[1], 10) });
+      /* "취소로 3명" · "취소 후 3명" */
+      re = /(?:취소|빠지|불참|캔슬)\s*(?:로|되어|돼서|후|뒤|하고|하니|해서)\s*(?:총\s*)?(\d+)\s*명/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index + 2, kind: 'remain', n: parseInt(mm[1], 10) });
+      /* "1명 취소" · "1명 빠지고" */
+      re = /(\d+)\s*명\s*(?:이|가|은|는|이요|은요)?\s*(?:먼저\s*|더\s*|추가로\s*)?(?:취소|빠지|빠져|빠졌|불참|캔슬|나가|나갔|제외)/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index + 0.5, kind: 'cancel', n: parseInt(mm[1], 10) });
+      re = /(한|두|세|네)\s*명\s*(?:이|가|은|는)?\s*(?:먼저\s*)?(?:취소|빠지|빠져|빠졌|불참|나가|제외)/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index + 0.6, kind: 'cancel', n: KOR_NUM[mm[1]] });
+      re = /(한|두|세|네)\s*명\s*(?:으로|로|만|이|가)?\s*(?:줄|됐|되었|되|남|남았)/g;
+      while ((mm = re.exec(s))) events.push({ i: base + mm.index + 1.1, kind: 'remain', n: KOR_NUM[mm[1]] });
+    });
+    events.sort(function (a, b) { return a.i - b.i; });
+    var remainPeople = initialPeople, cancelPeople = null;
+    events.forEach(function (ev) {
+      if (ev.kind === 'remain') { remainPeople = ev.n; return; }
+      cancelPeople = (cancelPeople || 0) + ev.n;
+      if (remainPeople === null) remainPeople = (initialPeople !== null ? initialPeople - cancelPeople : null);
+      else remainPeople = remainPeople - ev.n;
+    });
+    if (remainPeople !== null && !(remainPeople > 0)) remainPeople = null;
     if (!(remainPeople > 0)) return null;
+
     var nightM = t.match(/1박(?:에|당)?\s*(?:(?:한|1|\d+)\s*방\s*)?(?:에|당)?\s*(\d[\d,.]*)\s*(만|천)?\s*원/);
     var nightly = nightM ? krwOf(nightM[1], nightM[2]) : null;
+    var nightlyExplicit = nightly !== null;
     var totalM = t.match(/총\s*(?:액|금액|요금)?\s*(\d[\d,.]*)\s*(만|천)?\s*원/);
     var baseTotal = totalM ? krwOf(totalM[1], totalM[2]) : null;
     if (baseTotal === null && nightly !== null) baseTotal = baseCount * nights * nightly;
@@ -503,9 +543,31 @@
     if (nightly === null) nightly = Math.round(baseTotal / (baseCount * nights));
     var daysM = t.match(/체크인\s*(\d+)\s*일\s*전/) || t.match(/(\d+)\s*일\s*전\s*(?:취소|연락|통보|알림)/);
     var daysBefore = daysM ? parseInt(daysM[1], 10) : null;
-    /* 안(option) — ①② 표기 우선, 없으면 "2인실 2개 유지 / 3인실 1개 변경" 꼴 */
+
+    /* 방 이름별 변경 — "부모님 방 유지(2박) · 우리 방 취소" */
+    var ROOM_KIND = '(부모님|어머님|아버님|우리|부부|아이|아들|딸|작은|큰|본인|손님|게스트|첫째|둘째)';
+    var reOp = new RegExp(ROOM_KIND + '\\s*방\\s*(?:은|는|이|가|을|를|만)?\\s*(그대로|유지|취소|변경|줄여|줄이|줄이고|하루\\s*줄|연장|옮기|남겨|빼)\\s*(?:\\((\\d+)\\s*박\\)|(\\d+)\\s*박)?', 'g');
+    var roomOps = {}, roomOpOrder = [];
+    arr.forEach(function (s) {
+      var mm; reOp.lastIndex = 0;
+      while ((mm = reOp.exec(s))) {
+        var key = mm[1] + ' 방';
+        var opw = mm[2];
+        var act = /취소|빼/.test(opw) ? 'cancel' : (/줄|하루/.test(opw) ? 'shorten' : 'keep');
+        var nn = mm[3] ? parseInt(mm[3], 10) : (mm[4] ? parseInt(mm[4], 10) : null);
+        if (!roomOps[key]) roomOpOrder.push(key);
+        roomOps[key] = { label: key, action: act, nights: nn, phrase: mm[0].trim() };
+      }
+    });
+    var hasNamedOps = roomOpOrder.length > 0;
+
+    /* 안(option) — ①② 표기 우선, 없으면 "2인실 2개 유지 / 3인실 1개 변경" 꼴 (가장 최근 메시지 기준) */
+    var optText = t;
+    for (var oi = arr.length - 1; oi >= 0; oi--) {
+      if (/[①②]/.test(arr[oi]) || /\d+\s*인실\s*\d+\s*개\s*(?:로|으로|를|는|은)?\s*(?:유지|변경|취소|바꾸)/.test(arr[oi])) { optText = arr[oi]; break; }
+    }
     var raws = [];
-    var o1 = t.match(/①\s*([^②]+)/), o2 = t.match(/②\s*(.+)/);
+    var o1 = optText.match(/①\s*([^②]+)/), o2 = optText.match(/②\s*(.+)/);
     if (o1 && o2) raws = [o1[1].trim(), o2[1].trim()];
     var optDefs = [];
     raws.forEach(function (raw, ix) {
@@ -515,39 +577,81 @@
       var mode = /유지|그대로/.test(raw) ? 'keep' : (/변경|바꾸|취소|옮기|이동/.test(raw) ? 'change' : (ix === 0 ? 'keep' : 'change'));
       optDefs.push({ cap: cap, count: cnt, mode: mode, idx: ix });
     });
-    if (!optDefs.length) {
+    if (!optDefs.length && !hasNamedOps) {
       var reOpt = /(\d+)\s*인실\s*(\d+)\s*개\s*(?:로|으로|를|는|은)?\s*(유지|변경|취소|바꾸[^,.;·]*)/g, mo;
-      while ((mo = reOpt.exec(t))) {
+      while ((mo = reOpt.exec(optText))) {
         optDefs.push({ cap: parseInt(mo[1], 10), count: parseInt(mo[2], 10), mode: /유지/.test(mo[3]) ? 'keep' : 'change', idx: optDefs.length });
       }
     }
-    if (!optDefs.length) optDefs = [{ cap: baseCap, count: baseCount, mode: 'keep', idx: 0 }];
+    if (!optDefs.length && !hasNamedOps) optDefs = [{ cap: baseCap, count: baseCount, mode: 'keep', idx: 0 }];
+
     var options = [], assumptionsAll = [];
-    optDefs.forEach(function (od, ix) {
-      var op = { key: ix === 0 ? 'A' : 'B', mode: od.mode, cap: od.cap, count: od.count };
-      op.title = od.cap + '인실 ' + od.count + '개 ' + (od.mode === 'keep' ? '유지' : '변경');
-      op.label = (od.mode === 'keep' ? '유지안' : '변경안') + ' ' + (ix === 0 ? '①' : (ix === 1 ? '②' : '③'));
-      op.room_plan = assignRoomsPlan(od.cap, od.count, remainPeople);
-      op.assumptions = [];
-      if (od.mode === 'keep') {
-        op.total_krw = baseTotal;
-        op.cancel_fee_krw = 0;
-      } else {
-        var rate = od.cap === baseCap ? 1 : Math.round((od.cap / baseCap) * 10) / 10;
-        var nightlyNew = Math.round(nightly * rate);
-        op.nightly_krw = nightlyNew;
-        if (nightlyNew !== nightly) op.assumptions.push(od.cap + '인실 1박 ' + wonMan(nightlyNew) + ' = ' + baseCap + '인실 1박 ' + wonMan(nightly) + ' × ' + rate + ' (가정)');
-        else op.assumptions.push(od.cap + '인실 1박 ' + wonMan(nightlyNew) + ' (기존 1박 요금과 같게 가정)');
-        var pct = lodgingCancelRatePct(daysBefore);
-        op.cancel_rate_pct = pct;
-        op.cancel_fee_krw = Math.round(baseTotal * pct / 100);
-        op.assumptions.push((daysBefore !== null ? ('체크인 ' + daysBefore + '일 전 ') : '체크인 시점 미상 ') + '취소료율 ' + pct + '% (가정)');
-        op.total_krw = nightlyNew * nights * od.count + op.cancel_fee_krw;
+    function addAssumps(op) {
+      (op.assumptions || []).forEach(function (s) { if (assumptionsAll.indexOf(s) < 0) assumptionsAll.push(s); });
+    }
+    var sharedDerived = nightlyExplicit ? null : ('1박 1방 ' + won(nightly) + ' = 총액 ' + won(baseTotal) + ' ÷ ' + baseCount + '객실 × ' + nights + '박 (가정) · 사장님(숙소) 확인 후 확정');
+
+    if (hasNamedOps) {
+      var keepLabels = [], cancelLabels = [], keepPhrases = [], cancelPhrases = [];
+      var keptCount = 0, keptNights = 0, canceledCount = 0;
+      roomOpOrder.forEach(function (k) {
+        var ro = roomOps[k];
+        if (ro.action === 'cancel') { canceledCount++; cancelLabels.push(ro.label); cancelPhrases.push(ro.label + ' 취소'); }
+        else if (ro.action === 'shorten') { keptCount++; keptNights += Math.max(1, (ro.nights || nights) - 1); keepLabels.push(ro.label); keepPhrases.push(ro.phrase); }
+        else { keptCount++; keptNights += (ro.nights || nights); keepLabels.push(ro.label); keepPhrases.push(ro.phrase); }
+      });
+      if (keptCount === 0) { keptCount = Math.max(0, baseCount - canceledCount); keptNights = keptCount * nights; }
+      if (!(keptCount > 0)) { keptCount = 1; keptNights = nights; }
+      var keptCost = nightly * keptNights;
+      var canceledCost = nightly * nights * canceledCount;
+      var pctN = null, feeN = null, cancelUnknown = false;
+      if (canceledCount > 0) {
+        if (daysBefore !== null) { pctN = lodgingCancelRatePct(daysBefore); feeN = Math.round(canceledCost * pctN / 100); }
+        else cancelUnknown = true;
       }
-      op.per_person_krw = Math.round(op.total_krw / remainPeople);
-      op.assumptions.forEach(function (s) { if (assumptionsAll.indexOf(s) < 0) assumptionsAll.push(s); });
-      options.push(op);
-    });
+      var totalN = keptCost + (feeN || 0);
+      var titleN = keepPhrases.concat(cancelPhrases).join(' · ') || (baseCap + '인실 ' + keptCount + '개 유지');
+      var roomPlanN = keepLabels.length ? (keepLabels.map(function (l) { return l + ' 1개 유지'; }).join(' + ')) : (baseCap + '인실 ' + keptCount + '개 유지');
+      var opN = { key: 'A', mode: 'change', cap: baseCap, count: keptCount, nights: keptNights,
+        title: titleN, label: '확정안', room_plan: roomPlanN, assumptions: [] };
+      opN.total_krw = totalN; opN.cancel_fee_krw = (feeN || 0); opN.cancel_unknown = cancelUnknown;
+      opN.assumptions.push('확정 객실 ' + keptCount + '개 · ' + keptNights + '박 = ' + won(keptCost) + (canceledCount ? (' (' + cancelLabels.join(' · ') + ' 취소 ' + canceledCount + '개)') : ''));
+      if (canceledCount > 0) {
+        if (feeN !== null) opN.assumptions.push('취소료 ' + won(feeN) + ' = 취소 객실 ' + won(canceledCost) + ' × 체크인 ' + daysBefore + '일 전 취소료율 ' + pctN + '% (가정)');
+        else opN.assumptions.push('취소료는 사장님(숙소) 확인 후 확정 (합계에 미포함)');
+      }
+      if (sharedDerived) opN.assumptions.push(sharedDerived);
+      opN.per_person_krw = Math.round(totalN / remainPeople);
+      addAssumps(opN);
+      options.push(opN);
+    } else {
+      optDefs.forEach(function (od, ix) {
+        var op = { key: ix === 0 ? 'A' : 'B', mode: od.mode, cap: od.cap, count: od.count };
+        op.title = od.cap + '인실 ' + od.count + '개 ' + (od.mode === 'keep' ? '유지' : '변경');
+        op.label = (od.mode === 'keep' ? '유지안' : '변경안') + ' ' + (ix === 0 ? '①' : (ix === 1 ? '②' : '③'));
+        op.room_plan = assignRoomsPlan(od.cap, od.count, remainPeople);
+        op.assumptions = [];
+        if (od.mode === 'keep') {
+          op.total_krw = baseTotal;
+          op.cancel_fee_krw = 0;
+        } else {
+          var rate = od.cap === baseCap ? 1 : Math.round((od.cap / baseCap) * 10) / 10;
+          var nightlyNew = Math.round(nightly * rate);
+          op.nightly_krw = nightlyNew;
+          if (nightlyNew !== nightly) op.assumptions.push(od.cap + '인실 1박 ' + wonMan(nightlyNew) + ' = ' + baseCap + '인실 1박 ' + wonMan(nightly) + ' × ' + rate + ' (가정)');
+          else op.assumptions.push(od.cap + '인실 1박 ' + wonMan(nightlyNew) + ' (기존 1박 요금과 같게 가정)');
+          var pct = lodgingCancelRatePct(daysBefore);
+          op.cancel_rate_pct = pct;
+          op.cancel_fee_krw = Math.round(baseTotal * pct / 100);
+          op.assumptions.push((daysBefore !== null ? ('체크인 ' + daysBefore + '일 전 ') : '체크인 시점 미상 ') + '취소료율 ' + pct + '% (가정)');
+          op.total_krw = nightlyNew * nights * od.count + op.cancel_fee_krw;
+        }
+        if (sharedDerived) op.assumptions.push(sharedDerived);
+        op.per_person_krw = Math.round(op.total_krw / remainPeople);
+        addAssumps(op);
+        options.push(op);
+      });
+    }
     var rec = options[0];
     options.forEach(function (op) { if (op.total_krw < rec.total_krw) rec = op; });
     return {
@@ -555,10 +659,15 @@
       people: initialPeople, cancel_people: cancelPeople, remaining_people: remainPeople,
       nights: nights, days_before_checkin: daysBefore,
       room_type: baseCap + '인실', room_count: baseCount, nightly_krw: nightly, base_total_krw: baseTotal,
+      nightly_explicit: nightlyExplicit,
       options: options, recommended: rec.key, plan_total_krw: rec.total_krw,
       plan_label: rec.label + ' ' + rec.title,
       total_krw: rec.total_krw, assumptions: assumptionsAll
     };
+  }
+
+  function parseLodgingAgreement(text) {
+    return parseLodgingThread([String(text || '')]);
   }
 
   function parseAgreement(text) {
@@ -575,6 +684,7 @@
   function extractNegotiation(entries, participants) {
     var budgetVal = null, budgetLabel = null, totalVal = null, totalStatus = 'none';
     var totalSource = null, candidates = [], totalLabel = null, agreement = null;
+    var humanTexts = [];
     (entries || []).forEach(function (e) {
       var text = (e && typeof e === 'object') ? e.text : e;
       if (!text) return;
@@ -591,6 +701,7 @@
         candidates = (a.candidates || []).slice(); totalLabel = '최신 금액 확인 필요';
       }
       if (role === 'human') {
+        humanTexts.push(text);
         var ag = parseAgreement(text);
         if (ag) {
           if (ag.kind === 'purchase') {
@@ -601,6 +712,12 @@
         }
       }
     });
+    /* v70 — 숙박 조율은 여러 메시지를 한 문맥으로 읽는다: "4명 …" 뒤 "3명으로 줄었어요" /
+       "1명 취소" / "부모님 방 유지(2박) · 우리 방 취소" → 최종 인원·확정 객실 기준으로 다시 계산. */
+    if (humanTexts.length > 1) {
+      var lthread = parseLodgingThread(humanTexts);
+      if (lthread) agreement = lthread;
+    }
     return {
       budget_value_krw: budgetVal, total_value_krw: totalVal, total_status: totalStatus,
       total_candidates: candidates, total_source: totalSource,
@@ -1210,15 +1327,17 @@
       }
     } else if (agreement && agreement.kind === 'lodging') {
       agreement.options.forEach(function (op) {
-        var cancelTxt = op.cancel_fee_krw ? (won(op.cancel_fee_krw) + (op.mode === 'change' ? '(가정)' : '')) : '0원';
-        var condBits = ['취소료 ' + cancelTxt, '1인당 ' + won(op.per_person_krw)];
+        var cancelTxt = op.cancel_unknown ? '사장님(숙소) 확인 후 확정' : (op.cancel_fee_krw ? (won(op.cancel_fee_krw) + (op.mode === 'change' ? '(가정)' : '')) : '0원');
+        /* v70 — 1인당은 항상 최종 인원 기준으로만 계산하고 '가정'임을 밝힌다(4명 기준 1인당 10만 원 같은 오산 금지). */
+        var ppNote = '(' + agreement.remaining_people + '명 기준·가정)';
+        var condBits = ['취소료 ' + cancelTxt, '1인당 ' + won(op.per_person_krw) + ppNote];
         if (op.assumptions && op.assumptions.length) condBits.push(op.assumptions.join(' · '));
         agreeRows.push({
           agent_id: 'agree_opt_' + op.key, owner: op.label, badge: op.key === agreement.recommended ? '추천' : '대안', kind: 'agreement',
           item: op.title + ' · 방 배정 ' + op.room_plan,
           condition: condBits.join(' · '),
           amount: won(op.total_krw), amount_label: '총요금' + (op.mode === 'change' ? '(가정 포함)' : ''),
-          kvpairs: [['총요금', won(op.total_krw)], ['취소료', cancelTxt], ['1인당', won(op.per_person_krw)], ['방 배정', op.room_plan]],
+          kvpairs: [['총요금', won(op.total_krw)], ['취소료', cancelTxt], ['1인당', won(op.per_person_krw) + ppNote], ['방 배정', op.room_plan]],
           vat: '—', valid_until: '—', lead_time: '—',
           verdict: op.key === agreement.recommended ? '추천 · 계산표' : '가정 계산', tone: op.key === agreement.recommended ? 'ok' : 'warn'
         });
@@ -1658,6 +1777,7 @@
     parseNotes: parseNotes,
     extractNegotiation: extractNegotiation,
     parseAgreement: parseAgreement,
+    parseLodgingThread: parseLodgingThread,
     lineItemPairs: lineItemPairs,
     placeTokensOf: placeTokensOf,
     creditPreview: creditPreview,

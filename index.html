@@ -438,6 +438,25 @@
   .apr-actions button:disabled{opacity:.5}
   .sheet .decided{display:inline-block;margin-top:7px;font-size:12px;font-weight:800;color:var(--green)}
   .sheet .decided.rej{color:var(--red)}
+  /* v70 — 대화 안 조율안 계산표·승인 카드(직통 상담방 d2·d4) — 실제 <button> 승인/반려 · 큰 글씨(어르신 눈높이) */
+  .neg-inline{margin:12px 2px 4px;background:#fff;border:1.5px solid #c7d2fe;border-radius:14px;padding:12px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .neg-inline .neg-head{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:900;color:#312e81;line-height:1.3}
+  .neg-inline .neg-rows{display:flex;flex-direction:column;gap:8px;margin-top:9px}
+  .neg-inline .neg-row{border:1px solid var(--line);border-radius:12px;padding:10px 11px;background:#fff}
+  .neg-inline .neg-row.warn{background:#fffbeb;border-color:#fde68a}
+  .neg-inline .neg-row-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .neg-inline .neg-row-top b{font-size:16px;font-weight:900;line-height:1.3}
+  .neg-inline .neg-amt{font-size:18px;font-weight:900;color:#1e1b4b;white-space:nowrap}
+  .neg-inline .neg-row-item{font-size:15px;font-weight:700;margin-top:5px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+  .neg-inline .neg-row-cond{font-size:13.5px;color:#475569;margin-top:4px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+  .neg-inline .apr-card{margin-top:10px;padding:11px;border-radius:13px}
+  .neg-inline .apr-title{font-size:16px;font-weight:900;line-height:1.4}
+  .neg-inline .apr-reason{font-size:13.5px;line-height:1.55}
+  .neg-inline .apr-actions{gap:8px;margin-top:11px}
+  .neg-inline .apr-actions .btn-approve,.neg-inline .apr-actions .btn-reject{min-height:52px;border-radius:12px;font-size:18px;font-weight:900}
+  .neg-inline .decided{display:inline-block;margin-top:9px;font-size:16px;font-weight:900;color:var(--green)}
+  .neg-inline .decided.rej{color:var(--red)}
+  .neg-inline .neg-note{font-size:12.5px;color:#64748b;margin-top:9px;line-height:1.5;word-break:keep-all}
   .sheet-close-row{margin-top:16px}
   .sheet-close-row button{width:100%;border:0;border-radius:12px;background:#eef2f7;color:#334155;font-weight:800;padding:12px;min-height:44px;font-size:14px}
   .sheet .items .it{font-size:12px;padding:4px 8px;line-height:1.35}
@@ -864,7 +883,7 @@
 <body>
 <div id="app"><div class="empty">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
-<script src="/engine.js?v=69"></script>
+<script src="/engine.js?v=70"></script>
 <script>
 (function(){
   var E = window.AICREngine;
@@ -1322,13 +1341,16 @@
     var ts = nowKst();
     /* 대화 말풍선(room.messages)은 누적 전용 — 조율 재계산은 요약·승인만 갱신하고
        말풍선은 절대 지우거나 다시 쓰지 않는다(이전 대화 유지). */
-    room.approvals = room.approvals.filter(function(a){ return a.run_seq !== newSeq; });
+    /* v70 — 재계산(run) 때 이전 run 의 승인 카드는 새 run 의 승인으로 대체한다.
+       pending 이 여러 장 쌓여 같은 승인 카드가 중복 표시되지 않게 하고, 이미 내린 결정(승인/반려)은
+       같은 지문(fingerprint)의 새 승인에 그대로 이어 붙인다. */
     var prevDecisions = {};
     if(newSeq > 1){
-      room.approvals.filter(function(a){ return a.run_seq < newSeq && (a.status==='approved'||a.status==='rejected'); })
+      room.approvals.filter(function(a){ return (a.status==='approved'||a.status==='rejected'); })
         .sort(function(a,b){ return a.run_seq-b.run_seq; })
         .forEach(function(a){ prevDecisions[a.fingerprint] = a; });
     }
+    room.approvals = [];
     (ev.approvals||[]).forEach(function(a, i){
       var aid = newId('apr_');
       var fp = a.owner_agent_id+'|'+a.kind+'|'+a.title;
@@ -3014,10 +3036,71 @@
     return '<div class="chat-empty" id="chatEmpty"><div class="ce-ico">💬</div><b>아직 대화가 없습니다.</b>'
       + '<p>아래에 메시지를 입력해 대화를 시작해 보세요.</p>' + sub + '</div>';
   }
+  /* ================= v70 — 대화 안 조율안 계산표·승인 카드(?talk=d2·?talk=d4) =================
+     · 직통 상담방에서 조율 결과(비교표 합의 행 + 승인 카드)를 대화 타임라인 안에 그대로 보여 준다(☰ 내부 시트 없이도 손님·관계자 모두).
+     · 승인/반려는 텍스트가 아니라 실제 <button>(data-action="neg-decide") — 클릭 시 room.approvals 상태가 approved/rejected 로 바뀌고 화면·AI 확인 응답 배지가 함께 갱신된다.
+     · v68 잠금 유지: 이 카드는 그 방의 조율 기록만 읽고, 내부 시트(☰)는 여전히 관계자 전용이다. */
+  function negInlineCardHtml(room){
+    if(!room || room.is_server || !room.ext_talk) return '';
+    var s = room.summary || {};
+    var aprs = s.approvals || [];
+    if(!aprs.length) return '';
+    var rows = (s.compare || []).filter(function(r){ return r.kind === 'agreement'; });
+    var h = '<div class="neg-inline" id="negInlineCard" data-neg-card="1" aria-label="조율안 계산표와 승인 카드">';
+    h += '<div class="neg-head"><span aria-hidden="true">📋</span> 조율안 계산표 · 승인 카드</div>';
+    if(rows.length){
+      h += '<div class="neg-rows">';
+      rows.forEach(function(r){
+        h += '<div class="neg-row'+((r.tone === 'warn') ? ' warn' : '')+'">'
+          + '<div class="neg-row-top"><b>'+esc(r.owner)+'</b><span class="neg-amt">'+esc(r.amount)+'</span></div>'
+          + '<div class="neg-row-item">'+esc(r.item)+'</div>'
+          + (r.condition ? '<div class="neg-row-cond">'+esc(r.condition)+'</div>' : '')
+          + '</div>';
+      });
+      h += '</div>';
+    }
+    aprs.forEach(function(a){
+      h += '<div class="apr-card" data-aid="'+esc(a.approval_id)+'" data-status="'+esc(a.status)+'">'
+        + '<div class="apr-title">'+esc(a.title)+' · '+esc(a.owner_name)+'</div>'
+        + '<div class="apr-reason">'+esc(a.reason)+'</div>';
+      if(a.status === 'pending'){
+        h += '<div class="apr-actions">'
+          + '<button type="button" class="btn-approve" data-action="neg-decide" data-aid="'+esc(a.approval_id)+'" data-d="approved">승인</button>'
+          + '<button type="button" class="btn-reject" data-action="neg-decide" data-aid="'+esc(a.approval_id)+'" data-d="rejected">반려</button>'
+          + '</div>';
+      } else if(a.status === 'approved'){
+        h += '<span class="decided">✓ 승인됨 · '+esc(a.trace_id||'')+'</span>';
+      } else {
+        h += '<span class="decided rej">✕ 반려됨'+(a.trace_id ? (' · '+esc(a.trace_id)) : '')+'</span>';
+      }
+      h += '</div>';
+    });
+    h += '<div class="neg-note">가정으로 표시된 금액은 사장님(숙소) 확인 후 확정됩니다. 다르면 아래 입력창에 메시지로 알려 주세요 — 다시 계산해 드립니다.</div>';
+    h += '</div>';
+    return h;
+  }
+  /* 승인/반려 기록 뒤 AI 확인 응답 말풍선 — 조율 대화(negotiation)에는 섞지 않는다(generator: approval_ack) */
+  function appendApprovalAck(room, apr, decision, tid){
+    if(!room || !apr) return null;
+    var other = null;
+    (room.participant_ids||[]).forEach(function(id){
+      var a = agentById(id);
+      if(a && !a.is_self && !other) other = a;
+    });
+    var nm = other ? other.owner_name : '';
+    var txt = (decision === 'approved')
+      ? ('✅ 승인 확인했습니다 — ' + apr.title + ' 건을 승인으로 기록했어요. (기록번호 ' + tid + ') 확정은 사장님(숙소) 최종 확인 후입니다.')
+      : ('🔄 반려 확인했습니다 — ' + apr.title + ' 건을 반려로 기록했어요. 조건을 바꿔 다시 계산해 드릴게요. (기록번호 ' + tid + ')');
+    var m = pushMsg(room, { speaker_kind:'agent', agent_id: other ? other.internal_agent_id : null,
+      badge:'AI 비서', owner_name: nm || 'AI 비서', text: txt, generator:'approval_ack' });
+    room.last_read_seq = room.msg_seq || 0;
+    return m;
+  }
   function timelineInnerHtml(room, q){
     var h = '';
     (room.messages||[]).forEach(function(m){ h += bubbleHtml(m, q || ''); });
     if(!h.trim()) h = emptyTimelineHtml(room);
+    h += negInlineCardHtml(room);
     return h;
   }
   function connInfo(room){
@@ -3594,7 +3677,7 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v69-negotiation-sync-20261230';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v70-baeeunyoung-recalc-buttons-20261230';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
   function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v67'; }
   function loadSwMeta(){
@@ -4503,7 +4586,7 @@
   function extTalkWireSummary(doc, agent){
     /* 2026-12-30 v69 — 조율안 계산 규칙: 예약·주문·숙박 변경 같은 조율 요청에 안별 계산표 제시를 허용하되,
        사장님 기준(취소료율·객실 요금)이 없으면 지어내지 말고 '가정'으로 표시해 계산·확정은 사장님 승인으로 넘긴다. */
-    var NEGOTIATION_RULE = '⑦ 조율안 계산: 예약·주문·숙박 변경이나 분할 구매 같은 조율 요청은 안별 계산표(방 배정·총요금·차액·취소료·1인당 부담)로 제시할 수 있다. 사장님 기준(취소료율·객실 요금 등)이 확인되지 않으면 지어내지 말고 "가정"이라고 표시해 계산하고, 확정은 사장님·담당자 승인으로 올린다(실제 발송·결제·계약은 하지 않는다)';
+    var NEGOTIATION_RULE = '⑦ 조율안 계산: 예약·주문·숙박 변경이나 분할 구매 같은 조율 요청은 안별 계산표(방 배정·총요금·차액·취소료·1인당 부담)로 제시할 수 있다. 사장님 기준(취소료율·객실 요금 등)이 확인되지 않으면 지어내지 말고 "가정"이라고 표시해 계산하고, 확정은 사장님·담당자 승인으로 올린다(실제 발송·결제·계약은 하지 않는다). 인원·객실·박수가 바뀌면 대화의 최종 인원(예: 4명 중 1명 취소 → 3명)·확정 객실 기준으로 다시 계산하고, 1인당 금액은 총액 ÷ 최종 인원으로만 계산해 "(3명 기준·가정)"처럼 표시한다';
     try{
       var ex = doc && doc.external_intake;
       if(ex && ex.wire_summary){
@@ -5322,6 +5405,8 @@
             if(!ok){ /* DOM 삽입이 어떤 이유로든 실패하면 전체 다시 그리기 — 답변은 반드시 보인다 */
               try{ S.scrollBottom = true; renderRoom(); }catch(e2){}
             }
+            /* v70 — 대화 안 조율안 계산표·승인 카드는 항상 대화 맨 끝(최신 답변 아래)에 둔다 */
+            try{ var ncE = document.querySelector('#timeline #negInlineCard'); if(ncE && ncE.parentNode) ncE.parentNode.appendChild(ncE); }catch(eNc){}
             updateConnPill();
             try{ if(S.sheet && (S.sheet.kind==='summary'||S.sheet.kind==='compare')) drawSheetOnly(); }catch(e){}
             scrollTimelineToBottom();
@@ -5908,6 +5993,34 @@
         if(S.sheet) drawSheetOnly();
         toast(dec==='approved'?'승인 기록을 남겼습니다 ('+tid+')':'반려 기록을 남겼습니다');
       }catch(e){ toast('실패: '+e.message); renderRoom(); }
+      return;
+    }
+    /* v70 — 대화 안 승인 카드의 실제 버튼(?talk=d2·d4 직통 상담방). 로그인한 사람·손님 모두 자기 방의
+       조율 기록을 승인/반려로 남길 수 있다(이 브라우저 로컬 기록 · 실제 계약·발주 효력 없음).
+       내부 시트(open-sheet)·다른 방 승인(decide)은 여전히 관계자(관리자)·해당 방 전용 그대로 둔다. */
+    if(act==='neg-decide'){
+      if(!S.room) return;
+      var aidN = t.getAttribute('data-aid'), decN = t.getAttribute('data-d');
+      if(decN !== 'approved' && decN !== 'rejected') return;
+      if(t && 'disabled' in t) t.disabled = true;
+      try{
+        var ridN = S.room.room_id;
+        var rmN = findRoom(S.state, ridN);
+        if(!rmN) return;
+        var aprN = null;
+        (rmN.approvals||[]).forEach(function(x){ if(x.approval_id === aidN) aprN = x; });
+        if(!aprN){ toast('승인 건을 찾지 못했습니다'); return; }
+        if(aprN.status !== 'pending'){ toast('이미 처리된 승인입니다'); S.room = buildRoomDetail(S.state, ridN); S.scrollBottom = true; renderRoom(); return; }
+        var tidN = decideApproval(S.state, ridN, aidN, decN);
+        appendApprovalAck(rmN, aprN, decN, tidN);
+        saveStore();
+        refreshAfterChange();
+        S.room = buildRoomDetail(S.state, ridN);
+        S.scrollBottom = true;
+        renderRoom();
+        if(S.sheet) drawSheetOnly();
+        toast(decN==='approved' ? '승인 기록을 남겼습니다 ('+tidN+')' : '반려 기록을 남겼습니다 ('+tidN+')');
+      }catch(e){ toast('실패: '+e.message); try{ renderRoom(); }catch(e2){} }
       return;
     }
     if(act==='send-note'){
