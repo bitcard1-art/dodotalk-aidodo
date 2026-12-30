@@ -219,6 +219,34 @@
   var DATE_ISO_RE = /(20\d\d)[-./](\d{1,2})[-./](\d{1,2})/;
   var DATE_MD_RE = /(?<!\d)(\d{1,2})\s*(?:\/|월)\s*(\d{1,2})\s*일?/;
   var MONEY_RE = /(\d[\d,.]*)\s*(만|천)?\s*원/;
+  /* 2026-12-30 — 대화 중 협상·정정된 "분할 조건 합계" 금액을 예산 지시와 구분한다.
+     · "예산 100만 원"      → 예산 상한(budget)
+     · "합계 93만 원", "938,400원으로 정정", "총액 …" → 합의·정정 합계(total) — 비교표·승인 카드 금액(planAmount)을 갱신 */
+  var TOTAL_WORDS_RE = /(합계|총액|총\s*금액|총\s*합|최종\s*(?:금액|안|합계|가)|합의\s*(?:금액|가|합계|안)|정정|조정|인하|절감|재조정|분할\s*(?:조건|납품|합계|안))/;
+  var BUDGET_WORD_RE = /예산/;
+
+  function moneyMatches(text) {
+    var out = [], re = /(\d[\d,.]*)\s*(만|천)?\s*원/g, m;
+    while ((m = re.exec(text))) {
+      var raw = m[1].replace(/,/g, '').replace(/\.$/, '');
+      var val = parseFloat(raw);
+      if (isNaN(val)) continue;
+      var mult = m[2] === '만' ? 10000 : m[2] === '천' ? 1000 : 1;
+      var amount = Math.trunc(val * mult);
+      if (amount > 0) out.push({ amount: amount, index: m.index, end: m.index + m[0].length });
+    }
+    return out;
+  }
+  function pickTotalAmount(t, monies) {
+    /* "합계 938,400원" / "총액 93만 원" 처럼 합계 키워드 바로 뒤 금액을 우선한다. */
+    var kw = t.match(/(?:합계|총액|총\s*금액|총\s*합|최종\s*금액|합의\s*금액)[^\d]{0,10}(\d[\d,.]*\s*(?:만|천)?\s*원)/);
+    if (kw) {
+      var kws = moneyMatches(kw[1]);
+      if (kws.length) return kws[0].amount;
+    }
+    /* "120만 원 → 93만 원으로 정정" 처럼 여러 금액이면 마지막 금액 = 최신 합의·정정 금액 */
+    return monies[monies.length - 1].amount;
+  }
 
   function placeTokensOf(participants) {
     var toks = [];
@@ -237,36 +265,78 @@
   function parseDirective(text, participants) {
     var t = String(text || '').trim();
     if (!t) return null;
+    /* 한 문장에 "예산 100만 원, 합계 938,400원" 처럼 둘 다 오면 둘 다 담아 둔다(예산 상한은 유지 + 합계는 금액 갱신). */
+    var monies = moneyMatches(t);
+    var budgetAmt = null, totalAmt = null;
+    if (monies.length) {
+      var hasBudget = BUDGET_WORD_RE.test(t);
+      var hasTotal = TOTAL_WORDS_RE.test(t);
+      if (hasTotal) totalAmt = pickTotalAmount(t, monies);
+      if (hasBudget) budgetAmt = monies[0].amount;
+      if (!hasBudget && !hasTotal) budgetAmt = monies[0].amount;
+      else if (!hasBudget && hasTotal && /예산/.test(t) === false && /(상한|한도)/.test(t)) budgetAmt = monies[0].amount;
+    }
+    var extra = {};
+    if (budgetAmt !== null) extra.budget_value_krw = budgetAmt;
+    if (totalAmt !== null) extra.total_value_krw = totalAmt;
     var iso = t.match(DATE_ISO_RE);
     if (iso) {
       var d = iso[1] + '-' + pad2(+iso[2]) + '-' + pad2(+iso[3]);
-      if (isValidIso(d)) return { kind: 'date', value: d, label: '일정 ' + fmtDate(d) };
+      if (isValidIso(d)) return Object.assign({ kind: 'date', value: d, label: '일정 ' + fmtDate(d) }, extra);
     }
     var md = t.match(DATE_MD_RE);
     if (md) {
       var mo = +md[1], dd = +md[2];
       if (mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31) {
         var d2 = '2027-' + pad2(mo) + '-' + pad2(dd);
-        if (isValidIso(d2)) return { kind: 'date', value: d2, label: '일정 ' + fmtDate(d2) };
+        if (isValidIso(d2)) return Object.assign({ kind: 'date', value: d2, label: '일정 ' + fmtDate(d2) }, extra);
       }
     }
-    var mny = t.match(MONEY_RE);
-    if (mny) {
-      var raw = mny[1].replace(/,/g, '').replace(/\.$/, '');
-      var val = parseFloat(raw);
-      if (!isNaN(val)) {
-        var mult = mny[2] === '만' ? 10000 : mny[2] === '천' ? 1000 : 1;
-        var amount = Math.trunc(val * mult);
-        if (amount > 0) return { kind: 'budget', value: amount, label: '예산 ' + won(amount) };
-      }
-    }
+    /* 합의·정정 합계가 있으면 예산 상한보다 우선해 "금액"을 갱신한다. */
+    if (totalAmt !== null) return Object.assign({ kind: 'total', value: totalAmt, label: '합의 합계 ' + won(totalAmt) }, extra);
+    if (budgetAmt !== null) return Object.assign({ kind: 'budget', value: budgetAmt, label: '예산 ' + won(budgetAmt) }, extra);
     if (participants) {
       var pt = placeTokensOf(participants);
       for (var i = 0; i < pt.length; i++) {
-        if (pt[i] && t.indexOf(pt[i]) >= 0) return { kind: 'place', value: pt[i], label: '장소 ' + pt[i] };
+        if (pt[i] && t.indexOf(pt[i]) >= 0) return Object.assign({ kind: 'place', value: pt[i], label: '장소 ' + pt[i] }, extra);
       }
     }
     return { kind: 'note', value: null, label: '사람 메모' };
+  }
+
+  /* 대화 메모 전체에서 가장 최근의 예산 상한과 합의·정정 합계를 각각 찾는다.
+     · 예산 상한은 한 번 정하면 유지("예산 100만 원") · 합계는 나중에 정정하면 최신 금액으로 바뀐다("합계 93만 원으로 정정").
+     · 마지막 발언 하나만 보면 앞선 예산 상한이나 합의 합계가 사라지므로 메모 전체를 훑는다. */
+  function parseNotes(notes, participants) {
+    var budgetVal = null, budgetLabel = null, totalVal = null, totalLabel = null;
+    var directive = null, bestRank = -1;
+    (notes || []).forEach(function (n, idx) {
+      var d = parseDirective(n && n.text, participants);
+      if (!d) return;
+      if (d.budget_value_krw !== undefined && d.budget_value_krw !== null) {
+        budgetVal = Number(d.budget_value_krw); budgetLabel = '예산 ' + won(budgetVal);
+      } else if (d.kind === 'budget' && d.value !== null) {
+        budgetVal = Number(d.value); budgetLabel = d.label;
+      }
+      if (d.total_value_krw !== undefined && d.total_value_krw !== null) {
+        totalVal = Number(d.total_value_krw); totalLabel = '합의 합계 ' + won(totalVal);
+      } else if (d.kind === 'total' && d.value !== null) {
+        totalVal = Number(d.value); totalLabel = d.label;
+      }
+      if (d.kind !== 'note') {
+        /* 가장 최근의 직접 지시(일정·장소·합계·예산)를 대표 directive 로 — 같은 메모 안의 보조 금액도 함께 단다. */
+        var rank = idx;
+        if (rank >= bestRank) {
+          bestRank = rank;
+          directive = Object.assign({}, d);
+          if (budgetVal !== null) directive.budget_value_krw = budgetVal;
+          if (totalVal !== null) directive.total_value_krw = totalVal;
+        }
+      }
+    });
+    if (directive && budgetVal !== null && directive.budget_value_krw === undefined) directive.budget_value_krw = budgetVal;
+    if (directive && totalVal !== null && directive.total_value_krw === undefined) directive.total_value_krw = totalVal;
+    return { directive: directive, budget_value_krw: budgetVal, total_value_krw: totalVal, budget_label: budgetLabel, total_label: totalLabel };
   }
 
   /* 크레딧 미리보기(추정) — 끝난 결과 단위(비교표·견적 응답·승인)로 예상 크레딧을 계산한다.
@@ -310,18 +380,31 @@
   /* ------------------------------------------------------------------ */
   /* 평가 — 기준 → 합의·충돌·승인 필요                                    */
   /* ------------------------------------------------------------------ */
-  function evaluate(participantsIn, topic, directive) {
+  function evaluate(participantsIn, topic, directive, opts) {
     var participants = participantsIn;
     var n = participants.length;
     var kind = classifyTopic(topic);
+    opts = opts || null;
 
-    if (directive && directive.kind === 'budget') {
+    /* 2026-12-30 — 예산 상한(budget)과 협상·정정된 합계(total)를 따로 들고 간다.
+       · budgetVal: 사람이 정한 예산 상한 — 초과하면 미결(삭감 협의)
+       · totalVal : 대화 중 합의·정정된 분할 합계 — 금액·비교표·승인 카드의 금액(planAmount)을 이 값으로 갱신 */
+    var budgetVal = (opts && opts.budget_value_krw !== null && opts.budget_value_krw !== undefined) ? Number(opts.budget_value_krw)
+      : ((directive && directive.budget_value_krw !== undefined && directive.budget_value_krw !== null) ? Number(directive.budget_value_krw)
+        : ((directive && directive.kind === 'budget') ? Number(directive.value) : null));
+    var totalVal = (opts && opts.total_value_krw !== null && opts.total_value_krw !== undefined) ? Number(opts.total_value_krw)
+      : ((directive && directive.total_value_krw !== undefined && directive.total_value_krw !== null) ? Number(directive.total_value_krw)
+        : ((directive && directive.kind === 'total') ? Number(directive.value) : null));
+    if (budgetVal !== null && !(budgetVal > 0)) budgetVal = null;
+    if (totalVal !== null && !(totalVal > 0)) totalVal = null;
+
+    if (budgetVal !== null) {
       participants = participants.map(function (p) { return JSON.parse(JSON.stringify(p)); });
       participants.forEach(function (p) {
         if (p.is_self) {
           var c = p.criteria;
-          c.approval_limit_krw = Math.max(parseInt(c.approval_limit_krw || 0, 10), Number(directive.value));
-          c.budget_cap_krw = Math.max(parseInt(c.budget_cap_krw || 0, 10), Number(directive.value));
+          c.approval_limit_krw = Math.max(parseInt(c.approval_limit_krw || 0, 10), budgetVal);
+          c.budget_cap_krw = Math.max(parseInt(c.budget_cap_krw || 0, 10), budgetVal);
         }
       });
     }
@@ -547,12 +630,17 @@
       planAmount = totalAmt;
       amountSource = 'offer';
     }
+    /* 협상·정정된 합계가 있으면 옛 제안·견적 합계 대신 그 금액이 이번 조율의 금액이 된다. */
+    if (totalVal !== null) {
+      planAmount = totalVal;
+      amountSource = 'negotiated';
+    }
 
-    if (directive && directive.kind === 'budget' && planAmount !== null && planAmount > directive.value) {
+    if (budgetVal !== null && planAmount !== null && planAmount > budgetVal) {
       conflicts.push({
         kind: 'budget_directive', title: '사람 지시 예산 초과',
-        detail: '사람이 직접 정한 예산 ' + won(directive.value) + ' 을 합계 ' + won(planAmount) + ' 이 ' +
-          won(planAmount - directive.value) + ' 초과 — 삭감 협의 필요',
+        detail: '사람이 직접 정한 예산 ' + won(budgetVal) + ' 을 합계 ' + won(planAmount) + ' 이 ' +
+          won(planAmount - budgetVal) + ' 초과 — 삭감 협의 필요',
         owner_agent_id: null, owner_name: '사람 지시'
       });
     }
@@ -603,9 +691,9 @@
         }
       }
       moneyState = approvals.some(function (a) { return a.kind === 'money'; }) ? 'approval' :
-        ((overBudget.length || conflicts.some(function (c) { return c.kind === 'budget' || c.kind === 'per_person'; })) ? 'conflict' : 'agreed');
+        ((overBudget.length || conflicts.some(function (c) { return c.kind === 'budget' || c.kind === 'per_person' || c.kind === 'budget_directive'; })) ? 'conflict' : 'agreed');
       moneyValue = won(planAmount);
-      moneyNote = amountSource === 'proposal' ? '요청 합계' : '견적 합계';
+      moneyNote = amountSource === 'proposal' ? '요청 합계' : (amountSource === 'negotiated' ? '합의 합계(정정 반영)' : '견적 합계');
       if (moneyState === 'approval') moneyNote += ' · 승인 한도 초과';
       else if (moneyState === 'conflict') moneyNote += ' · 예산 상한 초과';
       else if (moneyState === 'agreed') moneyNote += ' · 예산·승인 한도 이내';
@@ -638,6 +726,19 @@
       }
     });
 
+    var budgetBlocked = conflicts.some(function (x) {
+      return x.kind === 'budget' || x.kind === 'per_person' || x.kind === 'budget_directive';
+    });
+    function criteriaBits(c) {
+      var bits = [];
+      if (c.allowed_dates && c.allowed_dates.length) bits.push('가능 ' + shortDates(c.allowed_dates));
+      if (c.preferred_place) bits.push(c.preferred_place);
+      if (c.budget_cap_krw !== null && c.budget_cap_krw !== undefined) bits.push('예산 상한 ' + won(c.budget_cap_krw));
+      if (c.approval_limit_krw !== null && c.approval_limit_krw !== undefined) bits.push('승인 한도 ' + won(c.approval_limit_krw));
+      if (c.forbidden && c.forbidden.length) bits.push('금지 ' + c.forbidden.slice(0, 3).join('·'));
+      return bits;
+    }
+
     participants.forEach(function (p) {
       var c = p.criteria;
       var off = offerMatches(c.offer, topic) ? c.offer : null;
@@ -646,27 +747,51 @@
       var row;
       if (off) {
         var price = Number(off.price_krw || 0);
-        var amount = won(price) + (off.unit === '1인당' ? ' / 1인' : '');
+        /* 합의·정정 합계가 있으면 견적 1곳일 때 그 금액을 합의 금액으로 표시한다(여러 곳이면 조건에 합계만 병기). */
+        var showNegotiated = totalVal !== null && relevantOffers.length === 1;
+        var eff = showNegotiated ? totalVal : price;
+        var amount = won(eff) + ((off.unit === '1인당' && !showNegotiated) ? ' / 1인' : '');
+        var cond = off.condition || '';
+        if (totalVal !== null) {
+          if (showNegotiated && totalVal !== price) cond = '제시 ' + won(price) + ' → 합의 ' + won(totalVal) + (cond ? ' · ' + cond : '');
+          else if (!showNegotiated) cond = '합의 합계 ' + won(totalVal) + (cond ? ' · ' + cond : '');
+        }
         row = {
           agent_id: aid(p), owner: p.owner_name, badge: null, kind: 'offer', item: off.item,
-          condition: off.condition || '', amount: amount,
+          condition: cond, amount: amount,
+          amount_label: showNegotiated ? '합의 합계' : null,
           vat: off.vat_included ? '포함' : '별도',
           valid_until: off.valid_until || '—', lead_time: off.lead_time || '—'
         };
-        if (mineCf.length || conflicts.some(function (x) { return x.kind === 'budget' || x.kind === 'per_person'; })) {
+        if (mineCf.length || budgetBlocked) {
           row.verdict = '미결(예산 초과)'; row.tone = 'bad';
         } else if (mineAp.length || (moneyApprovals.length && relevantOffers.indexOf(p) >= 0)) {
           row.verdict = '주인 승인 필요'; row.tone = 'warn';
         } else {
           row.verdict = '기준 내'; row.tone = 'ok';
         }
+      } else if (c.proposal_krw) {
+        /* 제안 금액 참여자(예: 유진서 본부장) — 대화 중 합의·정정된 합계가 있으면 그 금액으로 비교표를 갱신한다. */
+        var rawProp = Number(c.proposal_krw);
+        var singleProp = proposals.length === 1;
+        var propEff = (totalVal !== null && singleProp) ? totalVal : rawProp;
+        var pcond = c.notes || '';
+        if (totalVal !== null) {
+          pcond = '제안 ' + won(rawProp) + ' → 합의 ' + won(totalVal) + (pcond ? ' · ' + pcond : '');
+        }
+        row = {
+          agent_id: aid(p), owner: p.owner_name, badge: null, kind: 'proposal',
+          item: criteriaBits(c).join(' · '),
+          condition: pcond,
+          amount: won(propEff),
+          amount_label: (totalVal !== null && singleProp) ? '합의 합계' : '제안 금액',
+          vat: '—', valid_until: '—', lead_time: '—'
+        };
+        if (mineCf.length || budgetBlocked) { row.verdict = '미결(예산 초과)'; row.tone = 'bad'; }
+        else if (mineAp.length || moneyApprovals.length) { row.verdict = '주인 승인 필요'; row.tone = 'warn'; }
+        else { row.verdict = '기준 내'; row.tone = 'ok'; }
       } else {
-        var bits = [];
-        if (c.allowed_dates && c.allowed_dates.length) bits.push('가능 ' + shortDates(c.allowed_dates));
-        if (c.preferred_place) bits.push(c.preferred_place);
-        if (c.budget_cap_krw !== null && c.budget_cap_krw !== undefined) bits.push('예산 상한 ' + won(c.budget_cap_krw));
-        if (c.approval_limit_krw !== null && c.approval_limit_krw !== undefined) bits.push('승인 한도 ' + won(c.approval_limit_krw));
-        if (c.forbidden && c.forbidden.length) bits.push('금지 ' + c.forbidden.slice(0, 3).join('·'));
+        var bits = criteriaBits(c);
         row = {
           agent_id: aid(p), owner: p.owner_name, badge: null, kind: 'criteria', item: bits.join(' · '),
           condition: c.notes || '',
@@ -706,6 +831,7 @@
       headline: headline, headline_core: headBits.join(' · '),
       items: items, compare: compare, conflicts: conflicts, approvals: approvals,
       plan_amount_krw: planAmount,
+      negotiated_total_krw: totalVal,
       relevant_offer_agent_ids: relevantOffers.map(function (p) { return aid(p); }),
       votes: votesCount,
       credit_preview: creditPreview(compare, approvals)
@@ -824,6 +950,8 @@
           var lim = c.approval_limit_krw;
           txt = '사람 지시 예산 ' + won(val) + ' 확인 — 제 기준(승인 한도 ' + (lim !== null && lim !== undefined ? won(lim) : '없음') + ')은 그대로 유지하고 다시 계산했습니다.';
         }
+      } else if (kind === 'total') {
+        txt = '사람 지시 합의 합계 ' + won(val) + ' 확인 — 제안·견적 금액을 이 합계로 다시 맞춰 반영했습니다.';
       } else if (kind === 'place') {
         var pref = c.preferred_place || '';
         if (pref.indexOf(val) >= 0) txt = "사람 지시 장소 '" + val + "' 확인 — 제 선호 장소와 일치해 그대로 진행할 수 있습니다.";
@@ -919,7 +1047,7 @@
         speaker_kind: 'human', agent_id: null, badge: '사람', owner_name: room.created_by || '이영도',
         text: last.text
       });
-      if (directive && (directive.kind === 'date' || directive.kind === 'budget' || directive.kind === 'place')) {
+      if (directive && (directive.kind === 'date' || directive.kind === 'budget' || directive.kind === 'total' || directive.kind === 'place')) {
         out.push({
           speaker_kind: 'system', agent_id: null, badge: '시스템', owner_name: null,
           text: '사람 직접 발언 반영 — ' + directive.label + '을(를) 이번 조율 조건에 넣고 내부 AI들이 다시 맞춥니다.'
@@ -1019,6 +1147,7 @@
     classifyTopic: classifyTopic,
     offerMatches: offerMatches,
     parseDirective: parseDirective,
+    parseNotes: parseNotes,
     placeTokensOf: placeTokensOf,
     creditPreview: creditPreview,
     CREDIT_PREVIEW_RATES: CREDIT_PREVIEW_RATES,

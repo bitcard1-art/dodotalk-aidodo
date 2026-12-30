@@ -1232,8 +1232,11 @@
     var newSeq = room.run_seq + (reason==='initial' ? 0 : 1);
     if(reason==='initial') newSeq = 1;
     var notes = room.notes.map(function(n){ return {text:n.text}; });
-    var directive = notes.length ? E.parseDirective(notes[notes.length-1].text, parts) : null;
-    var ev = E.evaluate(parts, topic, directive);
+    /* 2026-12-30 — 메모 전체에서 최신 예산 상한과 대화 중 합의·정정된 합계를 각각 찾는다.
+       ("예산 100만 원" 은 유지 · "합계 938,400원으로 정정" 은 금액(planAmount)·비교표·승인 카드를 갱신) */
+    var dInfo = (notes.length && E.parseNotes) ? E.parseNotes(notes, parts) : null;
+    var directive = dInfo ? dInfo.directive : (notes.length ? E.parseDirective(notes[notes.length-1].text, parts) : null);
+    var ev = E.evaluate(parts, topic, directive, dInfo ? { budget_value_krw: dInfo.budget_value_krw, total_value_krw: dInfo.total_value_krw } : null);
     delete ev.votes;
     if(directive) ev.directive = directive;
     var ts = nowKst();
@@ -3377,9 +3380,9 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v65-seed-security-clean-20261229';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v66-negotiated-total-20261230';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
-  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v65'; }
+  function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v66'; }
   function loadSwMeta(){
     if(S.swMeta && (S.swMeta.loading || (S.swMeta.at && (Date.now() - S.swMeta.at) < 60000))) return;
     S.swMeta = { loading:true };
@@ -3725,8 +3728,10 @@
         var bcls = (r.badge==='내 내부 AI'||r.badge==='내 AI') ? '' : ' other';
         var isOffer = r.kind==='offer';
         var grid = isOffer
-          ? cmpKv('금액',r.amount)+cmpKv('부가세',r.vat)+cmpKv('유효기간',r.valid_until)+cmpKv('납기',r.lead_time)
-          : cmpKv('승인 한도',r.amount)+cmpKv('제시 견적','없음');
+          ? cmpKv(r.amount_label||'금액',r.amount)+cmpKv('부가세',r.vat)+cmpKv('유효기간',r.valid_until)+cmpKv('납기',r.lead_time)
+          : (r.kind==='proposal'
+            ? cmpKv(r.amount_label||'제안 금액',r.amount)+cmpKv('부가세','—')
+            : cmpKv(r.amount_label||'승인 한도',r.amount)+cmpKv('제시 견적','없음'));
         h += '<div class="cmp-card">'
           + '<div class="cc-top"><div class="cc-who"><b>'+esc(r.owner)+'</b>'
           + (r.d_code?'<small>'+esc(r.d_code)+'</small>':'')
@@ -5134,7 +5139,7 @@
         try{
           var parts = room.participant_ids.map(function(id){ return agentById(id); }).filter(Boolean);
           var d = E.parseDirective(txt, parts);
-          if(d && (d.kind === 'date' || d.kind === 'budget' || d.kind === 'place')){
+          if(d && (d.kind === 'date' || d.kind === 'budget' || d.kind === 'total' || d.kind === 'place')){
             runRoom(S.state, room, 'note', E.SELF_OWNER);
             rerun = true;
           }

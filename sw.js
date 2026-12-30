@@ -1,5 +1,6 @@
 /* 도도톡 (DODO Talk) 서비스 워커 — 앱 설치 조건용 최소 워커.
    네트워크 우선: 캐시로 옛 화면이 남지 않게 요청을 가로채지 않는다.
+   v66: (2026-12-30) 대화 중 협상·정정된 분할 합계 금액 반영 — "합계 93만 원 / 938,400원으로 정정" → 비교표·승인 카드 금액(planAmount) 갱신 + 예산 초과 판정 재계산(engine.js parseNotes·total 지시).
    v65: (2026-12-29) 보안 — 공개 engine.js SEED 에서 금지 6개 시드 금액(approval_limit_krw·budget_cap_krw·proposal_krw·per_person_cap_krw) 전량 제거(null),
        타이틀·메타·안내의 미완성 표기 제거(정식 표기 '도도톡 (DODO Talk) — AIDODO').
    v64: (2026-12-29) 마이도도 v2 2단계 10문 테스트 결함 5건 — ① 응답 지연/오류 시 즉시 시연 폴백 대신 백오프 재시도 + 정직 안내("지금 응답이 잠시 지연되어 확인하지 못했어요. 다시 말씀해 주세요.")
@@ -19,7 +20,7 @@
    v58: 빈 방 안내 문구(#chatEmpty — 하얀 공백 방지) + 친구 탭 그룹 빠른 버튼을 preset_id 기준으로 정확히 열기(본부장 13명 ↔ 지인 시연 혼동 방지).
    v57: 외부 직통 상담방 딥링크 ?talk=d2 — 도도톡 메인 목록 건너뛰고 유진서 본부장 1:1 상담방 직행,
         첫 인사·헤드라인·연결 배지·판크 창구 프롬프트를 바이어 눈높이(내부 용어 금지)로 전환 + layers_5(쉬운 우리말 카톡체) 전달. */
-var VERSION = 'dodotalk-v65-seed-security-clean-20261229';
+var VERSION = 'dodotalk-v66-negotiated-total-20261230';
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(

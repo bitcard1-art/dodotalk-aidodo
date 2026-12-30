@@ -144,3 +144,16 @@
 - **보안** — 공개 `engine.js` 의 `SEED.agents[].criteria` 에 있던 `approval_limit_krw` · `budget_cap_krw` · `proposal_krw` · `per_person_cap_krw` 실값을 **전량 `null`** 로 바꿨다(17명 · 36개 값). 필드 이름은 유지하므로 기준 편집 시트·평가 엔진은 그대로 동작하고 금액 항목은 "한도 없음"으로 처리된다.
 - **표기** — `<title>` · description · og:title/og:description · `meta.title` 의 미완성 표기를 정식 표기 `도도톡 (DODO Talk) — AIDODO` 로 교체. `PROTO_NOTICE`·SEO 문구·SEED notes·하단 고지·크레딧 라벨의 시연·시제 문구를 "1단계 오픈테스트" 등 정식 문구로 정리.
 - 검증: `work/dodotalk-qa/qa_engine_seed_security.py local|live` — 라이브 `curl` `engine.js` 금액 필드 숫자 리터럴 0건 · SEED 17명 4필드 전부 null · 미완성 표기 0건 · `data/*.json` 금지 6개 0건 · 390×844 콘솔 오류 0건.
+
+## 💬 대화 중 협상·정정된 분할 합계 금액 반영 — 비교표·승인 카드 (2026-12-30 · SW v66)
+
+- **제보** (2026-12-30 12:27): "유진서 조율 시나리오를 도도톡에서 테스트했습니다. 대화 조율과 예산 초과 차단은 동작하는데, 협상된 분할 조건이 비교표와 승인 카드 금액에 반영되지 않아 승인 단계까지 못 갔습니다. 합계 93만 원으로 정정했는데 카드가 120만 원으로 남아 예산 초과 판정이 떴습니다."
+- **원인**: `engine.js` 의 `parseDirective` 가 메모 속 금액을 **무조건 예산 지시(budget)** 로만 해석했다. 그래서 "합계 93만 원 / 938,400원으로 정정" 도 예산 상한으로만 잡히고, 금액(`planAmount`) 은 유진서 제안 1,200,000원(구 저장소 `proposal_krw`) 그대로 남아 `사람 지시 예산 초과` 판정이 풀리지 않았다. 또 `proposal_krw` 참여자는 비교표에 금액 행이 없었다.
+- **수정** (`engine.js` · `index.html`):
+  - `parseDirective`: `합계·총액·최종 금액·합의·정정·조정·분할…` 키워드가 있는 금액은 **`total`(합의·정정 합계)** 지시로 구분(`"120만 원 → 93만 원으로 정정"` 이면 마지막 금액). `"예산 100만 원"` 은 기존대로 `budget`(예산 상한).
+  - `parseNotes` 신설: 메모 전체에서 **최신 예산 상한(budget_value_krw)** 과 **최신 합의·정정 합계(total_value_krw)** 를 각각 유지. 뒤에 다른 메모를 써도 앞선 예산/합계가 사라지지 않는다.
+  - `evaluate(participants, topic, directive, opts)`: `total` 이 있으면 `planAmount` 를 그 금액으로 갱신(`amountSource:'negotiated'`, `negotiated_total_krw`) → 예산 초과 여부·승인 한도·승인 카드 금액(`지출 승인 · ○○원`, `amount_krw`)이 함께 재계산된다. `budget_directive` 초과도 금액 항목 state=`conflict`·비교표 판정 `미결(예산 초과)` 에 반영.
+  - 비교표: `proposal_krw` 참여자 행을 **제안 금액/합의 합계** 행으로 표시하고(정정 시 `제안 1,200,000원 → 합의 938,400원`), 단일 견적(offer) 행도 합의 합계로 갱신. 비교표 시트 라벨(`r.amount_label`) 반영.
+  - `index.html`: 대화 전송 시 `total` 지시도 재조율 트리거에 포함, `runRoom` 이 `parseNotes` 결과를 `evaluate` 로 전달.
+- **보안 유지**: `engine.js` SEED 금액 필드 숫자 리터럴 0건(TRACE-1715 유지) · 하드코딩 금액 리터럴 0건(파싱·상태 갱신만) · 외부 손님 화면 승인 한도 비노출 유지.
+- **검증**: `work/dodotalk-qa/qa_negotiated_total.py local|live` 390×844 — **35/35 PASS** (구 저장소 값 재현: 예산 100만 원 → 1,200,000원 미결 차단 → "분할 조건 합계 938,400원으로 정정" → 금액·비교표·승인 카드 938,400원 · 합의 완료 · 승인 버튼 클릭 → 승인됨 AR-TRACE). 기존 `qa_engine_seed_security.py local` **36/36 PASS**. 스크린샷 `downloads/dodotalk-negotiated-amount-before-390.png` · `downloads/dodotalk-negotiated-amount-fix-390.png` · `downloads/dodotalk-negotiated-approval-390.png`.
