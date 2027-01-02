@@ -51,3 +51,34 @@ python3 work/dodotalk-aidodo/tests/run_bae_eunyoung_regression.py live    # 라�
 - **라이브 (2027-01-02 배포 v71 실측)**: `21/21 PASS` — `tests/bae-eunyoung-regression-live-result.json`
   - 10문항 전부 PASS · 판크 업스트림 호출 0회 · 콘솔/페이지 오류 0 · 보안 격리(S1~S5) PASS · 위어/가드(W1~W3) PASS
   - 스크린샷: `downloads/dodotalk-talk-d4-canon-v71-390.png`
+
+## v72 추가 — '도리' 오안내 차단 · 한국어 답변 보장 · 공개 JSON 정리 (2027-01-02)
+
+- **정적 표면**: `index.html`·`sw.js`·`data/*-layers5.json`에 다른 상담원 이름(도리) 리터럴 0건. 손님 화면 제목·첫 인사·말풍선 작성자 모두 `배은영 / KAMF 매장·소상공인 본부장`.
+- **판크 위어**: `⑥ 한국어로 물으면 반드시 한국어로만 답한다(영어로 답하지 않는다)` · `⑦ 당신은 배은영이다. '도리' 등 다른 이름·다른 상담 창구로 안내하지 않고 배은영이 직접 답한다` 규칙을 추가하고, 990자 상한에서도 ⑤(조율안 계산)·⑥·⑦ 규칙 줄은 남기도록 절단 순서를 바꿨다(라이브 위어 905자).
+- **답장 가드 (`d4GuardReply`)**: 정본 JSON 미로드 시에도 다른 상담원 이름(도리) 안내 패턴은 항상 `확인이 필요합니다`로 차단.
+- **한국어 보장**: 한국어 질문에 영어 답장이 오면 `(반드시 한국어로만 답해 주세요)`를 붙여 **한 번만** 재질문하고, 그래도 영어면 한국어 폴백 안내(`죄송해요, 답변을 한국어로 정리하지 못했어요…`). `canon_rules` 경로는 원래부터 결정론 한국어.
+- **공개 JSON 정리**: `data/baeeunyoung-layers5.json`·`data/yujinseo-layers5.json`·`data/leedongsu-layers5.json`에서 내부 정책·키 구조 설명(DODO HADES·panc_push 허용/금지 6·TRACE·승인선·도도 광장·내부 경로 등) 제거, 공개 가능한 정본 사실·응대 규칙만 유지.
+
+### v72 실측 시험 (`tests/run_bae_v72_guard.py`)
+
+```bash
+python3 work/dodotalk-aidodo/tests/run_bae_v72_guard.py local
+python3 work/dodotalk-aidodo/tests/run_bae_v72_guard.py live
+```
+
+| ID | 항목 | 로컬 | 라이브 |
+|---|---|---|---|
+| V1 | 비로그인 `?talk=d4` 화면·DOM 전체 `도리` 0건 · 배은영 표시 | PASS | PASS |
+| V1b | `guest_talk` 격리 유지(손님 방 1개 · 내부 기본 방 0) | PASS | PASS |
+| V2~V5 | 한국어 4문항(건보 외국어·법인세·비수탁·법원 벌금) → 한국어 답변 + 정본 일치 | PASS | PASS |
+| V6 | 자유 질문 1개(판크 업스트림) → 한국어 답변 · `도리` 0건 | PASS | PASS |
+| V7 | 콘솔·페이지 오류 0 | PASS | PASS |
+| G1 | 판크가 `도리`로 안내 → `확인이 필요합니다` 차단(한국어) | PASS | PASS |
+| G2 | 영어 답장 → 한국어 지시 붙여 1회 재질문 → 한국어 회복 | PASS | PASS |
+| G3 | 재질문도 영어 → 한국어 폴백(호출 2회, 무한 재시도 없음) | PASS | PASS |
+| L1 | 라이브 정적 파일 `도리`·개인 이메일 0건 · `sw.js` v72 | — | PASS |
+
+- **결과**: 로컬 `11/11 PASS` · 라이브 `12/12 PASS` (`tests/bae-v72-guard-<mode>-result.json`)
+- **기존 회귀 시험**: v72 라이브에서 `21/21 PASS` 유지 (`tests/bae-eunyoung-regression-live-result.json`)
+- **증빙 스크린샷**: `downloads/dodotalk-v72-bae-fix-390.png`
