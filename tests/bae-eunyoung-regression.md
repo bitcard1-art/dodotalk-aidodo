@@ -48,4 +48,6 @@ python3 work/dodotalk-aidodo/tests/run_bae_eunyoung_regression.py live    # 라�
   - 10문항 전부 PASS · 판크 업스트림 호출 0회(전부 정본 캐논 답변) · 콘솔/페이지 오류 0
   - 보안 격리(S1~S5) PASS: 관계자 이력이 남은 브라우저에서도 손님 `?talk=d4`에 이전 대화 이력(`내부비밀메시지-123`)·다른 방(`다른방비밀-456`)·다른 본부장 0 노출, 손님 전용 상담방(`guest_talk`)만 생성, 새 손님 저장소에 내부 기본 방 0
   - 위어/가드(W1~W3) PASS: 판크 위어 808자(정본 사실 포함, 1000자 이내, 개인 이메일 0건), 금지 답장(`건강보험 7번`) → "확인이 필요합니다"로 차단
-- **라이브**: `tests/bae-eunyoung-regression-live-result.json` 참조(배포 후 실측).
+- **라이브 (2027-01-02 배포 v71 실측)**: `21/21 PASS` — `tests/bae-eunyoung-regression-live-result.json`
+  - 10문항 전부 PASS · 판크 업스트림 호출 0회 · 콘솔/페이지 오류 0 · 보안 격리(S1~S5) PASS · 위어/가드(W1~W3) PASS
+  - 스크린샷: `downloads/dodotalk-talk-d4-canon-v71-390.png`
