@@ -883,7 +883,7 @@
 <body>
 <div id="app"><div class="empty">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
-<script src="/engine.js?v=70"></script>
+<script src="/engine.js?v=71"></script>
 <script>
 (function(){
   var E = window.AICREngine;
@@ -936,7 +936,8 @@
      · 외부인은 '마이도도' 같은 내부 브랜드 용어를 모른다 → 쉬운 말로 "AI 비서가 24시간 먼저 받아 정리" 라고만 안내(응대 주체가 AI 라는 투명성은 유지).
      · 단가·최종 계약은 본부장이 직접 확인해 답변한다는 태도. */
   var EXTERNAL_GREETINGS = {
-    ia_d2: '안녕하세요, B2B 총괄 본부장 유진서입니다. 품목·수량·희망 조건을 편하게 말씀해 주세요! AI 비서가 24시간 먼저 받아 정리하고, 단가·최종 계약은 제가 직접 확인해 답변드릴게요.'
+    ia_d2: '안녕하세요, B2B 총괄 본부장 유진서입니다. 품목·수량·희망 조건을 편하게 말씀해 주세요! AI 비서가 24시간 먼저 받아 정리하고, 단가·최종 계약은 제가 직접 확인해 답변드릴게요.',
+    ia_d4: '안녕하세요, KAMF 매장·소상공인 본부장 배은영입니다. 캄프 매장 등록·정정과 생활 요금 공식 창구 안내를 도와드려요. 궁금한 점을 편하게 말씀해 주세요!'
   };
   function externalGreetingText(ag){
     var g = EXTERNAL_GREETINGS[ag.internal_agent_id];
@@ -1492,14 +1493,18 @@
     return true;
   }
 
-  function ensureStore(){
+  /* 🔒 guestMode: 비로그인 손님의 저장소에는 내부 기본 방(1단계 시드 방·본부장 명단 방)을 만들지 않는다.
+     손님은 자기 상담방(?talk·?join) 하나만 갖는다(2027-01-02 v71 · 전 방 대화 이력 손님 노출 차단). */
+  function ensureStore(guestMode){
     if(S.state) return S.state;
     var st = loadStoredStore();
     if(!st){
       st = freshStore();
       S.state = st;
-      var stage = E.STAGES[0];
-      createRoom(st, stage.default_topic, stage.participant_ids, stage.id, stage.label, 1, E.SELF_OWNER);
+      if(!guestMode){
+        var stage = E.STAGES[0];
+        createRoom(st, stage.default_topic, stage.participant_ids, stage.id, stage.label, 1, E.SELF_OWNER);
+      }
       saveStore();
     } else {
       S.state = st;
@@ -1513,8 +1518,8 @@
     return S.state;
   }
 
-  function loadInitial(){
-    var st = ensureStore();
+  function loadInitial(guestMode){
+    var st = ensureStore(guestMode);
     var rooms = listRooms(st);
     var defaultRoom = null;
     rooms.some(function(r){ if(r.pinned){ defaultRoom = r.room_id; return true; } return false; });
@@ -1623,7 +1628,7 @@
       var gRid = null; try{ gRid = sessionStorage.getItem('acr_room'); }catch(e){}
       if(opts.lastView === 'room' && gRid && !opts.joinParam && !opts.inviteParam){
         try{
-          if(!S.data || !S.state) S.data = loadInitial();
+          if(!S.data || !S.state) S.data = loadInitial(true); /* v71 — 손님 복원: 내부 기본 방 시드 금지 */
           var gRoom = findRoom(S.state, gRid);
           if(gRoom && (gRoom.ext_talk || gRoom.guest_joined)){
             S.view = 'room'; S.room = buildRoomDetail(S.state, gRid); S.scrollBottom = true;
@@ -3690,7 +3695,7 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v70-baeeunyoung-recalc-buttons-20261230';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v71-guest-history-isolation-baeeunyoung-canon-20270102';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
   function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v67'; }
   function loadSwMeta(){
@@ -4343,6 +4348,7 @@
     var key = ids.slice().sort().join('|');
     var hit = null;
     state.rooms.forEach(function(r){
+      if(r.guest_talk) return; /* v71 — 손님 전용 상담방은 관계자 1:1 방으로 재사용하지 않는다 */
       if(r.participant_ids.slice().sort().join('|') === key){
         if(!hit || r.updated_at > hit.updated_at) hit = r;
       }
@@ -4580,8 +4586,37 @@
      · 판크 공개 창구(/v1/pro/panc/ask)에 그 본부장의 layers_5 정본(data/yujinseo-layers5.json) 요약 +
        '쉬운 우리말 카톡체 1~2문장 + AI 비서가 먼저 받아 정리, 단가·최종 계약은 본부장이 직접 확인' 맥락을 붙여 보낸다.
      · 금지 6패턴(개인 메일·전화·API 키·원가/마진·금액) 0건만 동봉한다. */
-  var EXT_TALK_LAYERS5 = { ia_d2: 'data/yujinseo-layers5.json' };
-  var EXT_TALK_WIRE_MAX = 960;
+  var EXT_TALK_LAYERS5 = { ia_d2: 'data/yujinseo-layers5.json', ia_d4: 'data/baeeunyoung-layers5.json' };
+  var EXT_TALK_WIRE_MAX = 990;
+  /* v71 — 캄프·CS 담당 배은영(d4) 정본 지식 고정: data/baeeunyoung-layers5.json(canon_rules)로
+     공식 번호·비수탁·접수≠확정을 결정론으로 먼저 답하고(엉뚱한 번호·대행 확정 차단),
+     판크 AI 답장에 금지 패턴이 나오면 정직한 '확인이 필요합니다' 안내로 바꾼다. */
+  function d4CanonAnswer(text, doc){
+    if(!doc || !Array.isArray(doc.canon_rules)) return null;
+    var t = String(text || '').toLowerCase();
+    for(var i = 0; i < doc.canon_rules.length; i++){
+      var r = doc.canon_rules[i];
+      if(!r || !Array.isArray(r.all) || !r.answer) continue;
+      var ok = true;
+      for(var g = 0; g < r.all.length && ok; g++){
+        var group = r.all[g] || [];
+        var hit = false;
+        for(var k = 0; k < group.length; k++){ if(group[k] && t.indexOf(String(group[k]).toLowerCase()) >= 0){ hit = true; break; } }
+        if(!hit) ok = false;
+      }
+      if(ok) return r.answer;
+    }
+    return null;
+  }
+  function d4GuardReply(reply, doc){
+    var s = String(reply || '');
+    var g = doc && doc.reply_guard;
+    if(!g || !Array.isArray(g.bad_patterns)) return s;
+    for(var i = 0; i < g.bad_patterns.length; i++){
+      try{ if(new RegExp(g.bad_patterns[i], 'i').test(s)) return g.fallback || '그 부분은 제가 확인이 필요합니다. 공식 창구를 통해 다시 안내드릴게요.'; }catch(e){}
+    }
+    return s;
+  }
   var extTalkL5Cache = {}, extTalkL5Promise = {};
   function extTalkLayers5Load(agentId){
     var url = EXT_TALK_LAYERS5[agentId];
@@ -5450,6 +5485,7 @@
     var ctl = null, to = null;
     var retried = 0; /* 2026-12-29 — 일시 오류(429·5xx·네트워크·타임아웃)는 1.2초→2.4초 백오프로 두 번 다시 시도 */
     var pancMessage = txt;
+    var extDoc = null; /* v71 — 배은영(d4) 정본 지식(캐논 답변·답장 가드) */
     function attempt(){
       try{
         ctl = new AbortController();
@@ -5464,7 +5500,9 @@
           if(to) clearTimeout(to);
           var j = r.json;
           if(r.status === 200 && j && j.ok && j.reply){
-            finish(String(j.reply).slice(0, 1200), 'panc', null);
+            var repTxt = String(j.reply).slice(0, 1200);
+            if(responder.internal_agent_id === 'ia_d4'){ try{ repTxt = d4GuardReply(repTxt, extDoc); }catch(eG){} }
+            finish(repTxt, 'panc', null);
             return;
           }
           var transient = !j || r.status === 429 || r.status >= 500;
@@ -5487,6 +5525,8 @@
     if(room.ext_talk){
       /* 외부 직통 상담방 — layers_5 정본 요약 + 바이어 응대(쉬운 우리말 카톡체·내부 용어 금지) 맥락을 붙여 판크 창구로 전달 */
       extTalkLayers5Load(responder.internal_agent_id).then(function(doc){
+        extDoc = doc || null;
+        try{ var canonAns = d4CanonAnswer(txt, doc); if(canonAns){ finish(canonAns, 'canon', null); return; } }catch(eC){}
         try{ pancMessage = extTalkPancWire(txt, doc, responder); }catch(e){ pancMessage = extTalkPancWire(txt, null, responder); }
         attempt();
       }).catch(function(){ pancMessage = extTalkPancWire(txt, null, responder); attempt(); });
@@ -5665,22 +5705,37 @@
     }
     return false;
   }
-  function prepareTalkRoom(raw){
+  function prepareTalkRoom(raw, opts){
+    var guest = !!(opts && opts.guest);
     var ag = resolveTalkAgent(raw);
     if(!ag || ag.is_self) return null;
     var ids = [E.SELF_AGENT_ID, ag.internal_agent_id];
-    var room = findRoomByParticipants(S.state, ids);
-    var changed = false;
-    if(room){
-      if(!room.ext_talk){ room.ext_talk = 1; changed = true; }
+    var room = null, changed = false;
+    if(guest){
+      /* 🔒 v71 — 손님은 손님 전용 상담방만 쓴다. 브라우저 저장소에 남아 있는 관계자 내부 1:1 방(이전 대화 이력 포함)을
+         절대 재사용하지 않는다(전 방·이전 대화 이력 손님 노출 차단). */
+      (S.state.rooms || []).forEach(function(r){
+        if(room || !r || !r.ext_talk || !r.guest_talk) return;
+        if((r.participant_ids || []).indexOf(ag.internal_agent_id) >= 0) room = r;
+      });
+      if(!room){
+        var ridG = createRoom(S.state, ag.owner_name + ' 본부장과 직접 상담', ids, null, null, 0, '손님', { ext_talk: 1, guest_talk: 1 });
+        room = findRoom(S.state, ridG);
+        changed = true;
+      }
     } else {
-      var rid0 = createRoom(S.state, '이영도 ↔ ' + ag.owner_name + ' 1:1 도도톡방', ids, null, null, 0, E.SELF_OWNER, { ext_talk: 1 });
-      room = findRoom(S.state, rid0);
-      changed = true;
+      room = findRoomByParticipants(S.state, ids);
+      if(room){
+        if(!room.ext_talk){ room.ext_talk = 1; changed = true; }
+      } else {
+        var rid0 = createRoom(S.state, '이영도 ↔ ' + ag.owner_name + ' 1:1 도도톡방', ids, null, null, 0, E.SELF_OWNER, { ext_talk: 1 });
+        room = findRoom(S.state, rid0);
+        changed = true;
+      }
     }
     if(room){
       try{ if(ensureExternalGreeting(room, ag)) changed = true; }catch(e){}
-      try{ if(resyncRoomNegotiation(room, 'open')) changed = true; }catch(e){}
+      try{ if(!guest && resyncRoomNegotiation(room, 'open')) changed = true; }catch(e){}
     }
     if(changed){ saveStore(); try{ refreshAfterChange(); }catch(e){} }
     return room ? room.room_id : null;
@@ -5692,8 +5747,9 @@
   }
 
   function finishShareJoin(codeJ, nameJ){
-    /* 🔒 잠금 화면에서 바로 입장하는 손님도 저장소(S.state)를 준비한 뒤 서버 입장을 진행한다 */
-    try{ if(!S.state || !S.data) S.data = loadInitial(); }catch(e){}
+    /* 🔒 잠금 화면에서 바로 입장하는 손님도 저장소(S.state)를 준비한 뒤 서버 입장을 진행한다
+       (비관계자에게는 내부 기본 방을 만들지 않는다 — guestMode) */
+    try{ if(!S.state || !S.data) S.data = loadInitial(!isStaff()); }catch(e){}
     return doServerJoin(codeJ, nameJ).then(function(res){
       if(res.ok){
         var invJ = loadInv(); invJ.joined.unshift({ code: codeJ, name: nameJ, at: nowKst(), server: true }); if(invJ.joined.length > 20) invJ.joined.length = 20; saveInv();
@@ -6651,43 +6707,54 @@
       if(tabParam || joinParam || inviteParam) lastView = 'home';
       if(location.hash==='#home') lastView = 'home';
 
-      /* ① B2B 직통 상담 딥링크(?talk=d2 …) — 외부 손님에게는 그 담당자 1:1 상담 창구만 즉시 연다(로그인 불필요).
-            ☰ 내부 도구는 관계자(관리자) 세션이 확인될 때만 brProbe 가 붙인다 — 손님에게는 그리지 않는다. */
+      /* ① B2B 직통 상담 딥링크(?talk=d4 …) — 관계자 세션을 먼저 확인한 뒤 연다(SW v71).
+            · 손님(!ok): 손님 전용 상담방 하나만 (☰ 내부 도구 없음 · 관계자 내부 1:1 방·이전 대화 이력 재사용 금지)
+            · 관계자(ok): 기존처럼 그 본부장 1:1 방 + ☰ 내부 도구 */
       if(talkParam && !joinParam && !inviteParam){
-        S.data = loadInitial();
-        var talkRid = null;
-        try{ talkRid = prepareTalkRoom(talkParam); }catch(e){ talkRid = null; }
-        if(talkRid){
-          /* 딥링크는 도도톡 메인 목록을 건너뛰고 그 본부장과의 1:1 상담방으로 직행 (새로고침 복원 대상으로도 저장) */
-          S.view = 'room'; S.room = buildRoomDetail(S.state, talkRid); S.scrollBottom = true;
-          try{ sessionStorage.setItem('acr_view','room'); sessionStorage.setItem('acr_room', talkRid); }catch(e){}
-          NAV.init(true);
-          renderRoom();
-          if(S.room && shareIsLinked(findRoom(S.state, S.room.room_id))) startSharePoll(S.room.room_id);
-          try{ brProbe(); }catch(e){}
-          return;
-        }
-        /* 없는 코드(?talk=zzzz) → 내부 화면 대신 잠금 화면 흐름으로 내려간다 */
+        /* 세션 확인이 3.5초 넘게 걸리면 손님 화면으로 먼저 연다(상담방이 빈 화면으로 멈추지 않게) */
+        var talkProbe = brProbe();
+        var talkRace = new Promise(function(res){ setTimeout(function(){ res(false); }, 3500); });
+        Promise.race([talkProbe, talkRace]).then(function(ok){
+          try{ S.data = loadInitial(!ok); }catch(e){}
+          var talkRid = null;
+          try{ talkRid = prepareTalkRoom(talkParam, { guest: !ok }); }catch(e){ talkRid = null; }
+          if(talkRid){
+            /* 딥링크는 도도톡 메인 목록을 건너뛰고 그 본부장과의 1:1 상담방으로 직행 (새로고침 복원 대상으로도 저장) */
+            S.view = 'room'; S.room = buildRoomDetail(S.state, talkRid); S.scrollBottom = true;
+            try{ sessionStorage.setItem('acr_view','room'); sessionStorage.setItem('acr_room', talkRid); }catch(e){}
+            NAV.init(true);
+            renderRoom();
+            if(S.room && shareIsLinked(findRoom(S.state, S.room.room_id))) startSharePoll(S.room.room_id);
+            if(ok){ try{ shareProbe(); }catch(e){} try{ impEnsure(false); }catch(e){} }
+            return;
+          }
+          /* 없는 코드(?talk=zzzz) → 내부 화면 대신 잠금 화면 흐름으로 내려간다 */
+          openGateFlow();
+        });
+        return;
       }
 
-      /* ② 기본 열기 · ?join= 초대 링크 · 새로고침 방 복원 — 비로그인·일반 방문자에게는 🔒 잠금 카드만 그리고,
-            AIDODO 통합로그인 관리자(관계자) 세션이 확인된 경우에만 도도톡 화면을 연다. */
-      renderGate();
-      try{ NAV.init(!!(tabParam || joinParam || inviteParam || talkParam)); }catch(e){}
-      if(joinParam){
-        /* 초대 링크 dodotalk.aidodo.kr/?join=XXXXXX — 이름만 입력하면 서버 방 입장(손님은 그 방 하나만 열린다) */
-        S.sheet = { kind:'join', joinCode: normCode(joinParam), joinName:'', joinMsg:null };
-        drawSheetOnly();
-      } else if(inviteParam){
-        /* 옛 ?invite= 링크 — 입장코드 시트만 먼저 띄운다(관리자면 afterSessionProbe 가 바로 방/1:1 로 연결) */
-        S.sheet = { kind:'join', joinCode: normCode(inviteParam), joinName:'', joinMsg:null };
-        drawSheetOnly();
+      function openGateFlow(){
+        /* ② 기본 열기 · ?join= 초대 링크 · 새로고침 방 복원 — 비로그인·일반 방문자에게는 🔒 잠금 카드만 그리고,
+              AIDODO 통합로그인 관리자(관계자) 세션이 확인된 경우에만 도도톡 화면을 연다. */
+        renderGate();
+        try{ NAV.init(!!(tabParam || joinParam || inviteParam || talkParam)); }catch(e){}
+        if(joinParam){
+          /* 초대 링크 dodotalk.aidodo.kr/?join=XXXXXX — 이름만 입력하면 서버 방 입장(손님은 그 방 하나만 열린다) */
+          S.sheet = { kind:'join', joinCode: normCode(joinParam), joinName:'', joinMsg:null };
+          drawSheetOnly();
+        } else if(inviteParam){
+          /* 옛 ?invite= 링크 — 입장코드 시트만 먼저 띄운다(관리자면 afterSessionProbe 가 바로 방/1:1 로 연결) */
+          S.sheet = { kind:'join', joinCode: normCode(inviteParam), joinName:'', joinMsg:null };
+          drawSheetOnly();
+        }
+        /* 의장실 AI(관리자 세션) 확인 — 확인될 때만 도도톡 화면, 아니면 잠금 화면 유지(내부 정보 0글자) */
+        brProbe().then(function(ok){
+          try{ afterSessionProbe(ok, { joinParam: joinParam, inviteParam: inviteParam, tabParam: tabParam, lastView: lastView }); }
+          catch(e){ renderGate(); }
+        });
       }
-      /* 의장실 AI(관리자 세션) 확인 — 확인될 때만 도도톡 화면, 아니면 잠금 화면 유지(내부 정보 0글자) */
-      brProbe().then(function(ok){
-        try{ afterSessionProbe(ok, { joinParam: joinParam, inviteParam: inviteParam, tabParam: tabParam, lastView: lastView }); }
-        catch(e){ renderGate(); }
-      });
+      openGateFlow();
     }catch(e){
       document.getElementById('app').innerHTML = '<div class="empty">불러오지 못했습니다: '+esc(e.message)+'</div>';
     }
