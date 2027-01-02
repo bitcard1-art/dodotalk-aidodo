@@ -1,5 +1,6 @@
 /* 도도톡 (DODO Talk) 서비스 워커 — 앱 설치 조건용 최소 워커.
    네트워크 우선: 캐시로 옛 화면이 남지 않게 요청을 가로채지 않는다.
+   v73: (2027-01-02) 로그인 문구 정리 — 화면에 보이던 '통합 로그인' → '도도톡 로그인'(설정 계정 칸·승인함 안내·로그아웃 토스트). engine.js?v=73 캐시 버스터.
    v72: (2027-01-02) 🛡️ 배은영(d4) 다른 상담원 이름 오안내 차단 + 한국어 답변 보장 · 공개 JSON 정리.
         · 모든 손님 화면·첫 인사·본문은 배은영 / KAMF 매장·소상공인 본부장으로 통일(정적 파일 내 다른 상담원 이름 0건).
         · 판크 AI 답장에 다른 상담원 이름(CS 데스크)이 나오면 항상 '확인이 필요합니다'로 바꾸는 가드(d4GuardReply, 정본 JSON 미로드 시에도 동작).
@@ -45,7 +46,7 @@
    v58: 빈 방 안내 문구(#chatEmpty — 하얀 공백 방지) + 친구 탭 그룹 빠른 버튼을 preset_id 기준으로 정확히 열기(본부장 13명 ↔ 지인 시연 혼동 방지).
    v57: 외부 직통 상담방 딥링크 ?talk=d2 — 도도톡 메인 목록 건너뛰고 유진서 본부장 1:1 상담방 직행,
         첫 인사·헤드라인·연결 배지·판크 창구 프롬프트를 바이어 눈높이(내부 용어 금지)로 전환 + layers_5(쉬운 우리말 카톡체) 전달. */
-var VERSION = 'dodotalk-v72-baeeunyoung-identity-korean-guard-20270102';
+var VERSION = 'dodotalk-v73-login-wording-20270102';
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(

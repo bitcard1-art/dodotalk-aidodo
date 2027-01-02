@@ -883,7 +883,7 @@
 <body>
 <div id="app"><div class="empty">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
-<script src="/engine.js?v=72"></script>
+<script src="/engine.js?v=73"></script>
 <script>
 (function(){
   var E = window.AICREngine;
@@ -2669,7 +2669,7 @@
       var loginUrl = 'https://cloud.aidodo.kr/account/?next=' + encodeURIComponent(location.href);
       h += '<div class="imp-state login" id="impAprLogin"><b>관리자 로그인 시 실제 승인 목록이 표시됩니다</b>'
         + '<span>' + (st.auth === 'not_admin' ? '지금 로그인한 계정은 관리자(의장) 권한이 없습니다.' : '지금은 이 브라우저에 관리자(의장) 로그인 세션이 없습니다.') + '</span>'
-        + '<a class="imp-login" href="' + esc(loginUrl) + '" target="_blank" rel="noopener">AIDODO 통합 로그인</a></div>';
+        + '<a class="imp-login" href="' + esc(loginUrl) + '" target="_blank" rel="noopener">도도톡 로그인</a></div>';
     } else if(!(st.items || []).length){
       h += '<div class="imp-state" id="impAprEmpty">대기 중인 의장 승인 안건이 없습니다.</div>';
     } else {
@@ -3728,14 +3728,14 @@
     /* 통합 로그인(cloud.aidodo.kr/account/) — 로그인 상태면 로그아웃·계정 전환 진입점 */
     var loginUrl = 'https://cloud.aidodo.kr/account/?next=' + encodeURIComponent(location.href);
     if(acct && acct.checked && acct.authenticated){
-      h += '<div class="set-kv"><span>통합 로그인</span><b>로그인됨 · '+esc(maskEmail(acct.email))+'</b></div>';
+      h += '<div class="set-kv"><span>도도톡 로그인</span><b>로그인됨 · '+esc(maskEmail(acct.email))+'</b></div>';
       h += '<div class="set-btns"><a class="set-btn" href="'+esc(loginUrl)+'" target="_blank" rel="noopener">계정 전환</a>'
         + '<button class="set-btn danger" data-action="settings-logout">로그아웃</button></div>';
     } else if(acct && acct.checked){
-      h += '<div class="set-kv"><span>통합 로그인</span><b>로그인 안 됨</b></div>';
-      h += '<a class="set-btn soft" href="'+esc(loginUrl)+'" target="_blank" rel="noopener">AIDODO 통합 로그인 · 계정 전환</a>';
+      h += '<div class="set-kv"><span>도도톡 로그인</span><b>로그인 안 됨</b></div>';
+      h += '<a class="set-btn soft" href="'+esc(loginUrl)+'" target="_blank" rel="noopener">도도톡 로그인 · 계정 전환</a>';
     } else {
-      h += '<div class="set-kv"><span>통합 로그인</span><b>확인 중…</b></div>';
+      h += '<div class="set-kv"><span>도도톡 로그인</span><b>확인 중…</b></div>';
     }
     h += '<button class="set-row" data-action="open-sheet" data-kind="pushscope"><span class="si">🛡️</span><span class="st">AIDODO → 판크 공개 범위<small>허용 6개만 단방향 Push · 금지 6개는 절대 안 나감</small></span><span class="chev">›</span></button>';
 
@@ -6412,7 +6412,7 @@
           try{ sessionStorage.removeItem('acr_view'); sessionStorage.removeItem('acr_room'); }catch(e){}
           /* 🔒 로그아웃 즉시 잠금 화면으로 — 내부 화면을 화면에 남기지 않는다 */
           renderGate();
-          toast('통합 로그인에서 로그아웃했습니다');
+          toast('도도톡 로그인에서 로그아웃했습니다');
         });
       return;
     }
