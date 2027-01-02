@@ -883,7 +883,7 @@
 <body>
 <div id="app"><div class="empty">불러오는 중…</div></div>
 <div class="toast" id="toast"></div>
-<script src="/engine.js?v=71"></script>
+<script src="/engine.js?v=72"></script>
 <script>
 (function(){
   var E = window.AICREngine;
@@ -3695,7 +3695,7 @@
     var head = u.length <= 2 ? u.slice(0,1) : u.slice(0,2);
     return head + '***' + e.slice(at);
   }
-  var APP_SW_VERSION_FALLBACK = 'dodotalk-v71-guest-history-isolation-baeeunyoung-canon-20270102';
+  var APP_SW_VERSION_FALLBACK = 'dodotalk-v72-baeeunyoung-identity-korean-guard-20270102';
   function swVersionNow(){ return (S.swMeta && S.swMeta.version) || APP_SW_VERSION_FALLBACK; }
   function swVersionShort(){ var m = swVersionNow().match(/-v(\d+)/); return m ? ('v' + m[1]) : 'v67'; }
   function loadSwMeta(){
@@ -4608,12 +4608,33 @@
     }
     return null;
   }
+  /* v72 — 다른 상담원 이름(CS 데스크)으로 오안내하지 않고 배은영으로 통일 + 한국어 질문에는 한국어 답변 보장 */
+  var D4_DORI_RE = "(^|[\\s\"'“”‘’(\\[·>:~-])\uB3C4\uB9AC($|[\\s,.!?~'\"”’)\\]·:<(]|은|는|가|를|의|에게|한테|로|라고|입니다|예요|이에요|세요|야|님|와|과|도)";
+  var D4_GUARD_FALLBACK = '그 부분은 제가 확인이 필요합니다. 공식 창구를 통해 다시 안내드릴게요.';
+  function d4IsKoreanQuestion(text){
+    var t = String(text || '');
+    var ko = (t.match(/[가-힣]/g) || []).length;
+    if(ko >= 2) return true;
+    return ko >= 1 && !/[A-Za-z]{3,}/.test(t);
+  }
+  function d4IsKoreanReply(reply){
+    var t = String(reply || '');
+    var ko = (t.match(/[가-힣]/g) || []).length;
+    var la = (t.match(/[A-Za-z]/g) || []).length;
+    if(ko >= 4 && (ko * 2) >= la) return true;
+    return ko >= 1 && la <= 4;
+  }
+  function d4KoreanFallback(doc){
+    try{ if(doc && doc.reply_guard && doc.reply_guard.korean_fallback) return String(doc.reply_guard.korean_fallback); }catch(e){}
+    return '죄송해요, 답변을 한국어로 정리하지 못했어요. 다시 한 번 말씀해 주시면 배은영이 확인해서 한국어로 안내드릴게요.';
+  }
   function d4GuardReply(reply, doc){
     var s = String(reply || '');
     var g = doc && doc.reply_guard;
-    if(!g || !Array.isArray(g.bad_patterns)) return s;
-    for(var i = 0; i < g.bad_patterns.length; i++){
-      try{ if(new RegExp(g.bad_patterns[i], 'i').test(s)) return g.fallback || '그 부분은 제가 확인이 필요합니다. 공식 창구를 통해 다시 안내드릴게요.'; }catch(e){}
+    var pats = (g && Array.isArray(g.bad_patterns)) ? g.bad_patterns.slice() : [];
+    pats.push(D4_DORI_RE); /* 정본 JSON 미로드 시에도 다른 상담원 이름 오안내는 차단 */
+    for(var i = 0; i < pats.length; i++){
+      try{ if(new RegExp(pats[i], 'i').test(s)) return (g && g.fallback) || D4_GUARD_FALLBACK; }catch(e){}
     }
     return s;
   }
@@ -4654,8 +4675,10 @@
       '③ 먼저 인사·공감, 중학생도 알아듣는 쉬운 우리말 존댓말 카톡체 1~2문장. 번호 목록·보고서체·[액션] 금지. 영어 약어는 쉬운 말로 쓴다',
       '④ 모르는 수치·조건은 지어내지 말고 확인 후 답변드리겠다고 정직하게 답한다',
       '⑤ 확인된 사실만 안내하며 계약·인증·성과는 보장하지 않는다',
-      '⑥ 내부 용어(TRACE, 정본, 승인선, 도도 광장 등)와 내부 브랜드명은 절대 쓰지 않는다. 상대를 \'대표님·의장님\'이라 부르지 않고 \'고객님\'으로 부른다',
-      NEGOTIATION_RULE
+      '⑥ 내부 용어·내부 브랜드명은 절대 쓰지 않는다. 상대를 \'대표님·의장님\'이라 부르지 않고 \'고객님\'으로 부른다',
+      NEGOTIATION_RULE,
+      '⑧ 한국어로 물으면 반드시 한국어로만 답한다(영어로 답하지 않는다)',
+      '⑨ 당신은 ' + (name || '담당자') + "다. '\uB3C4\uB9AC' 등 다른 이름·다른 상담 창구로 안내하지 않고 " + (name || '담당자') + '가 직접 답한다'
     ].join('\n');
   }
   function extTalkCounterpartLine(doc){
@@ -4663,7 +4686,7 @@
       var ex = doc && doc.external_intake;
       if(ex && ex.counterpart_line) return String(ex.counterpart_line);
     }catch(e){}
-    return "[대화 상대: 이메일 링크로 처음 찾아온 외부 바이어(손님). 회사 내부 용어(TRACE·정본·승인선·도도 광장 등)와 내부 브랜드명은 절대 쓰지 말 것. 상대를 '대표님·의장님'이라 부르지 말고 '고객님'으로 부른다. 담당자가 AI 비서와 함께 24시간 먼저 받아 정리하고, 단가·최종 계약은 담당자가 직접 확인해 답변드리는 태도로 존댓말 카톡체]";
+    return "[대화 상대: 링크로 처음 찾아온 외부 바이어(손님). 회사 내부 용어와 내부 브랜드명은 절대 쓰지 말 것. 상대를 '대표님·의장님'이라 부르지 말고 '고객님'으로 부른다. 담당자가 AI 비서와 함께 24시간 먼저 받아 정리하고, 단가·최종 계약은 담당자가 직접 확인해 답변드리는 태도로 존댓말 카톡체. 한국어 질문에는 한국어로 답한다]";
   }
   function extTalkPancWire(txt, doc, agent){
     var q = String(txt || '').trim();
@@ -4675,9 +4698,12 @@
     if(q.length > 420) q = q.slice(0, 419) + '…';
     var lines = sum.split('\n');
     var head = lines[0], body = lines.slice(1);
-    /* v69 — 상한(960자)에 걸려도 조율안 계산 규칙(마지막 줄)은 남기고 앞의 일반 줄부터 줄인다. */
+    /* v69 — 상한(960자)에 걸려도 조율안 계산·한국어·배은영 정체성 규칙 줄은 남기고 앞의 일반 줄부터 줄인다. */
     var keepRule = [];
-    if(body.length && body[body.length-1].indexOf('조율안 계산') >= 0) keepRule.push(body.pop());
+    body = body.filter(function(ln){
+      if(ln.indexOf('조율안 계산') >= 0 || ln.indexOf('한국어로만') >= 0 || ln.indexOf('당신은 ') >= 0){ keepRule.push(ln); return false; }
+      return true;
+    });
     function bodyBuild(){ return head + '\n' + body.join('\n') + (keepRule.length ? ('\n' + keepRule.join('\n')) : ''); }
     while(body.length > 1 && build(bodyBuild()).length > max){ body.pop(); }
     var w = build(bodyBuild());
@@ -5484,6 +5510,7 @@
     }
     var ctl = null, to = null;
     var retried = 0; /* 2026-12-29 — 일시 오류(429·5xx·네트워크·타임아웃)는 1.2초→2.4초 백오프로 두 번 다시 시도 */
+    var langRetried = 0; /* v72 — 배은영 한국어 질문에 영어 답장이 오면 한국어 지시를 붙여 한 번 더 묻는다 */
     var pancMessage = txt;
     var extDoc = null; /* v71 — 배은영(d4) 정본 지식(캐논 답변·답장 가드) */
     function attempt(){
@@ -5501,7 +5528,22 @@
           var j = r.json;
           if(r.status === 200 && j && j.ok && j.reply){
             var repTxt = String(j.reply).slice(0, 1200);
-            if(responder.internal_agent_id === 'ia_d4'){ try{ repTxt = d4GuardReply(repTxt, extDoc); }catch(eG){} }
+            if(responder.internal_agent_id === 'ia_d4'){
+              try{ repTxt = d4GuardReply(repTxt, extDoc); }catch(eG){}
+              try{
+                if(d4IsKoreanQuestion(txt) && !d4IsKoreanReply(repTxt)){
+                  if(!langRetried){
+                    langRetried = 1;
+                    /* v72 — 한국어 질문에 영어 답장이 오면 '한국어로만 답해 주세요'를 붙여 한 번 더 묻는다 */
+                    try{ pancMessage = extTalkPancWire(txt + ' (반드시 한국어로만 답해 주세요)', extDoc, responder); }
+                    catch(eR){ pancMessage = extTalkPancWire(txt, null, responder); }
+                    attempt();
+                    return;
+                  }
+                  repTxt = d4KoreanFallback(extDoc);
+                }
+              }catch(eL){}
+            }
             finish(repTxt, 'panc', null);
             return;
           }
